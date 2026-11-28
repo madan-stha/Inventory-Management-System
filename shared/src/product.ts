@@ -25,12 +25,44 @@ export const createProductSchema = z.object({
 
 export type CreateProductInput = z.infer<typeof createProductSchema>;
 
+export const productSortFields = [
+  "name",
+  "price",
+  "rating",
+  "stockQuantity",
+] as const;
+
+export type ProductSortField = (typeof productSortFields)[number];
+
 export const productQuerySchema = z.object({
   search: z
     .string({ error: "search must be a single string" })
     .trim()
     .max(100, "search must be 100 characters or fewer")
     .optional(),
+  // Query-string values arrive as strings, so coerce to numbers.
+  page: z.coerce
+    .number({ error: "page must be a number" })
+    .int("page must be a whole number")
+    .min(1, "page must be 1 or more")
+    .default(1),
+  pageSize: z.coerce
+    .number({ error: "pageSize must be a number" })
+    .int("pageSize must be a whole number")
+    .min(1, "pageSize must be between 1 and 100")
+    .max(100, "pageSize must be between 1 and 100")
+    .default(20),
+  sortBy: z
+    .enum(productSortFields, {
+      error: `sortBy must be one of: ${productSortFields.join(", ")}`,
+    })
+    .default("name"),
+  sortOrder: z
+    .enum(["asc", "desc"], { error: "sortOrder must be asc or desc" })
+    .default("asc"),
 });
 
+/** Parsed query (defaults applied), as the server sees it. */
 export type ProductQuery = z.infer<typeof productQuerySchema>;
+/** Query as a client sends it (every field optional). */
+export type ProductQueryInput = z.input<typeof productQuerySchema>;

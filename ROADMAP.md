@@ -25,8 +25,8 @@ Goal: anyone can clone and run it in 2 minutes, and the code looks professional.
 - [ ] `docker-compose.yml` with Postgres + server + client; one `npm run dev` at the root (npm workspaces).
 - [x] One shared Prisma client; a central error-handling middleware; drop `body-parser`; rename `darhboardController`.
 - [x] Request validation with **Zod**, returning 400 with field errors (share the schemas with the client form).
-- [ ] Switch money fields to `Decimal`; make relations consistent; add indexes on `productId` and `timestamp`.
-- [ ] Case-insensitive search (`mode: "insensitive"`); server-side pagination and sorting for the DataGrid.
+- [x] Switch money fields to `Decimal`; make relations consistent; add indexes on `productId` and `timestamp`.
+- [x] Case-insensitive search (`mode: "insensitive"`); server-side pagination and sorting for the DataGrid.
 - [ ] ESLint + Prettier on both apps; Husky pre-commit hook.
 - [ ] Upgrade to Next 15 / React 19 and fix the Recharts `defaultProps` console warnings.
 

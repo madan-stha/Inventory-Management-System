@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import { prisma } from "./lib/prisma";
+import { jsonReplacer } from "./lib/jsonReplacer";
 import { errorHandler, notFound } from "./middleware/errorHandler";
 // ROUTE IMPORTS
 import dashboardRoutes from "./routes/dashboardRoutes";
@@ -14,6 +15,7 @@ import expenseRoutes from "./routes/expenseRoutes";
 // CONFIGURATIONS
 dotenv.config();
 const app = express();
+app.set("json replacer", jsonReplacer);
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(helmet());

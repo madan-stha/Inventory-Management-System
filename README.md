@@ -112,10 +112,30 @@ Base URL: `http://localhost:8000`
 | Method | Path | Description |
 | --- | --- | --- |
 | `GET` | `/dashboard` | Popular products, and sales, purchase and expense summaries |
-| `GET` | `/products?search=` | List products, with an optional name filter |
+| `GET` | `/products` | List products: paginated, sortable, with case-insensitive name search |
 | `POST` | `/products` | Create a product |
 | `GET` | `/users` | List users |
 | `GET` | `/expenses` | Expenses by category |
+
+### List products
+
+```http
+GET /products?search=phlox&page=1&pageSize=20&sortBy=price&sortOrder=desc
+```
+
+| Parameter | Default | Rules |
+| --- | --- | --- |
+| `search` | none | Case-insensitive match on the product name, up to 100 characters |
+| `page` | `1` | 1 or more |
+| `pageSize` | `20` | 1–100 |
+| `sortBy` | `name` | `name`, `price`, `rating` or `stockQuantity` |
+| `sortOrder` | `asc` | `asc` or `desc` |
+
+```json
+{ "items": [ ... ], "total": 35, "page": 1, "pageSize": 20, "totalPages": 2 }
+```
+
+Money values are stored as exact `DECIMAL(12,2)` in Postgres and returned as JSON numbers.
 
 ### Create a product
 
@@ -157,7 +177,6 @@ Every error response is JSON with a `message`, plus `details` when there is more
 ## Known limitations
 
 - Dashboard figures come from pre-seeded summary tables, not from computed transactions.
-- Product search is case-sensitive, and lists aren't paginated yet.
 - The header search, notification badge and Settings page are placeholders.
 
 These and the rest of the planned work are tracked in [ROADMAP.md](ROADMAP.md).

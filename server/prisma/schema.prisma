@@ -1,9 +1,3 @@
-// This is your Prisma schema file,
-// learn more about it in the docs: https://pris.ly/d/prisma-schema
-
-// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
-// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
-
 generator client {
     provider = "prisma-client-js"
 }
@@ -12,6 +6,8 @@ datasource db {
     provider = "postgresql"
     url      = env("DATABASE_URL")
 }
+
+// Money is stored as DECIMAL(12,2): exact to the cent, up to 9,999,999,999.99.
 
 model Users {
     userId String @id
@@ -22,11 +18,13 @@ model Users {
 model Products {
     productId     String      @id
     name          String
-    price         Float
+    price         Decimal     @db.Decimal(12, 2)
     rating        Float?
     stockQuantity Int
-    Sales         Sales[]
-    Purchases     Purchases[]
+    sales         Sales[]
+    purchases     Purchases[]
+
+    @@index([name])
 }
 
 model Sales {
@@ -34,54 +32,72 @@ model Sales {
     productId   String
     timestamp   DateTime
     quantity    Int
-    unitPrice   Float
-    totalAmount Float
+    unitPrice   Decimal  @db.Decimal(12, 2)
+    totalAmount Decimal  @db.Decimal(12, 2)
     product     Products @relation(fields: [productId], references: [productId])
+
+    @@index([productId])
+    @@index([timestamp])
 }
 
 model Purchases {
-    purchaseId String    @id
+    purchaseId String   @id
     productId  String
     timestamp  DateTime
     quantity   Int
-    unitCost   Float
-    totalCost  Float
-    Products   Products? @relation(fields: [productId], references: [productId])
+    unitCost   Decimal  @db.Decimal(12, 2)
+    totalCost  Decimal  @db.Decimal(12, 2)
+    product    Products @relation(fields: [productId], references: [productId])
+
+    @@index([productId])
+    @@index([timestamp])
 }
 
 model Expenses {
     expenseId String   @id
     category  String
-    amount    Float
+    amount    Decimal  @db.Decimal(12, 2)
     timestamp DateTime
+
+    @@index([timestamp])
+    @@index([category])
 }
 
 model SalesSummary {
     salesSummaryId   String   @id
-    totalValue       Float
+    totalValue       Decimal  @db.Decimal(12, 2)
     changePercentage Float?
     date             DateTime
+
+    @@index([date])
 }
 
 model PurchaseSummary {
     purchaseSummaryId String   @id
-    totalPurchased    Float
+    totalPurchased    Decimal  @db.Decimal(12, 2)
     changePercentage  Float?
     date              DateTime
+
+    @@index([date])
 }
 
 model ExpenseSummary {
     expenseSummaryId  String              @id
-    totalExpenses     Float
+    totalExpenses     Decimal             @db.Decimal(12, 2)
     date              DateTime
-    ExpenseByCategory ExpenseByCategory[]
+    expenseByCategory ExpenseByCategory[]
+
+    @@index([date])
 }
 
 model ExpenseByCategory {
-    expenseByCategoryId String          @id
+    expenseByCategoryId String         @id
     expenseSummaryId    String
     category            String
-    amount              BigInt
+    amount              Decimal        @db.Decimal(12, 2)
     date                DateTime
-    expenseSummary      ExpenseSummary? @relation(fields: [expenseSummaryId], references: [expenseSummaryId])
+    expenseSummary      ExpenseSummary @relation(fields: [expenseSummaryId], references: [expenseSummaryId])
+
+    @@index([expenseSummaryId])
+    @@index([date])
 }

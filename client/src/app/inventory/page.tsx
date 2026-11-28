@@ -1,55 +1,96 @@
 "use client";
 
-import { useGetProductsQuery } from "@/state/api";
+import { useState } from "react";
+import {
+  DataGrid,
+  GridColDef,
+  GridPaginationModel,
+  GridSortModel,
+} from "@mui/x-data-grid";
+import { productSortFields, type ProductSortField } from "@inventory/shared";
+import { Product, useGetProductsQuery } from "@/state/api";
 import Header from "@/app/(components)/Header";
-import { DataGrid, GridColDef } from "@mui/x-data-grid";
 
-const columns: GridColDef[] = [
-  { field: "productId", headerName: "ID", width: 400 },
-  { field: "name", headerName: "Product Name", width: 400 },
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+
+const columns: GridColDef<Product>[] = [
+  { field: "productId", headerName: "ID", width: 320, sortable: false },
+  { field: "name", headerName: "Product Name", flex: 1, minWidth: 200 },
   {
     field: "price",
     headerName: "Price",
-    width: 200,
+    width: 140,
     type: "number",
-    valueGetter: (value, row) => `$${row.price}`,
+    valueFormatter: (value: number) => currency.format(value),
   },
   {
     field: "rating",
     headerName: "Rating",
-    width: 200,
+    width: 120,
     type: "number",
-    valueGetter: (value, row) => (row.rating ? row.rating : "N/A"),
+    valueFormatter: (value: number | null) => value ?? "N/A",
   },
   {
     field: "stockQuantity",
     headerName: "Stock Quantity",
-    width: 250,
+    width: 160,
     type: "number",
   },
 ];
 
+const isSortField = (field: string): field is ProductSortField =>
+  (productSortFields as readonly string[]).includes(field);
+
 const Inventory = () => {
-  const { data: products, isError, isLoading } = useGetProductsQuery();
+  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
+    page: 0,
+    pageSize: 25,
+  });
+  const [sortModel, setSortModel] = useState<GridSortModel>([
+    { field: "name", sort: "asc" },
+  ]);
+
+  const sort = sortModel[0];
+  // Paging, sorting and counting all happen on the server.
+  const { data, isError, isLoading, isFetching } = useGetProductsQuery({
+    page: paginationModel.page + 1, // DataGrid pages are 0-based, the API's are 1-based
+    pageSize: paginationModel.pageSize,
+    sortBy: sort && isSortField(sort.field) ? sort.field : undefined,
+    sortOrder: sort?.sort ?? undefined,
+  });
 
   if (isLoading) {
     return <div className="py-4">Loading...</div>;
   }
 
-  if (isError || !products) {
+  if (isError || !data) {
     return (
       <div className="text-center text-red-500 py-4">
         Failed to fetch products
       </div>
     );
   }
+
   return (
     <div className="flex flex-col">
       <Header name="Inventory" />
       <DataGrid
-        rows={products}
+        rows={data.items}
         columns={columns}
         getRowId={(row) => row.productId}
+        rowCount={data.total}
+        loading={isFetching}
+        paginationMode="server"
+        sortingMode="server"
+        paginationModel={paginationModel}
+        onPaginationModelChange={setPaginationModel}
+        sortModel={sortModel}
+        onSortModelChange={setSortModel}
+        pageSizeOptions={[10, 25, 50, 100]}
+        disableColumnFilter
         checkboxSelection
         className="bg-white shadow rounded-lg border border-gray-200 mt-5 !text-gray-700"
       />

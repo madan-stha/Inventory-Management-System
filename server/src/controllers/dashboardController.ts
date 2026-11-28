@@ -7,7 +7,7 @@ export const getDashboardMetrics = asyncHandler(async (_req, res) => {
     salesSummary,
     purchaseSummary,
     expenseSummary,
-    expenseByCategoryRaw,
+    expenseByCategorySummary,
   ] = await Promise.all([
     prisma.products.findMany({ take: 15, orderBy: { stockQuantity: "desc" } }),
     prisma.salesSummary.findMany({ take: 5, orderBy: { date: "desc" } }),
@@ -15,11 +15,6 @@ export const getDashboardMetrics = asyncHandler(async (_req, res) => {
     prisma.expenseSummary.findMany({ take: 5, orderBy: { date: "desc" } }),
     prisma.expenseByCategory.findMany({ take: 5, orderBy: { date: "desc" } }),
   ]);
-
-  const expenseByCategorySummary = expenseByCategoryRaw.map((item) => ({
-    ...item,
-    amount: item.amount.toString(),
-  }));
 
   res.json({
     popularProducts,
