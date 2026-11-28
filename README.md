@@ -8,14 +8,14 @@ A full-stack inventory dashboard for tracking products, stock levels, sales, pur
 
 ## Features
 
-| Page | What it shows |
-| --- | --- |
+| Page          | What it shows                                                                 |
+| ------------- | ----------------------------------------------------------------------------- |
 | **Dashboard** | Popular products, sales and purchase summaries, expense breakdown by category |
-| **Inventory** | Every product in a sortable, filterable data grid |
-| **Products** | Product cards with search, and a form to create products |
-| **Users** | User list in a data grid |
-| **Expenses** | Expenses by category, with category and date filters and a pie chart |
-| **Settings** | Profile and preference toggles (UI only for now) |
+| **Inventory** | Every product in a sortable, filterable data grid                             |
+| **Products**  | Product cards with search, and a form to create products                      |
+| **Users**     | User list in a data grid                                                      |
+| **Expenses**  | Expenses by category, with category and date filters and a pie chart          |
+| **Settings**  | Profile and preference toggles (UI only for now)                              |
 
 The API validates every request. When input is invalid it returns a `400` that lists the error for each field, and the create-product form shows those same messages under each input.
 
@@ -86,36 +86,36 @@ cp client/.env.example client/.env.local && npm run dev -w client
 
 ## Environment variables
 
-| File | Variable | Example | Purpose |
-| --- | --- | --- | --- |
-| `server/.env` | `DATABASE_URL` | `postgresql://USER@localhost:5432/inventory?schema=public` | Postgres connection string used by Prisma |
-| `server/.env` | `PORT` | `8000` | API port (defaults to `3001` if unset) |
-| `client/.env.local` | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000` | Where the client sends API requests |
+| File                | Variable                   | Example                                                    | Purpose                                   |
+| ------------------- | -------------------------- | ---------------------------------------------------------- | ----------------------------------------- |
+| `server/.env`       | `DATABASE_URL`             | `postgresql://USER@localhost:5432/inventory?schema=public` | Postgres connection string used by Prisma |
+| `server/.env`       | `PORT`                     | `8000`                                                     | API port (defaults to `3001` if unset)    |
+| `client/.env.local` | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000`                                    | Where the client sends API requests       |
 
 ## Scripts
 
-| Command | Where | What it does |
-| --- | --- | --- |
-| `npm install` | root | Installs every workspace and builds `shared/` |
-| `npm run build:shared` | root | Rebuilds the shared schemas after you edit `shared/src` |
-| `npm run dev` | `server/` | Builds, then runs the API with nodemon and ts-node |
-| `npm run build` / `npm start` | `server/` | Compiles to `dist/` / runs the compiled API |
-| `npm run seed` | `server/` | Clears the database and loads the sample data from `prisma/seedData` |
-| `npm run dev` | `client/` | Next.js dev server |
-| `npm run build` / `npm start` | `client/` | Production build / serve it |
-| `npm run lint` | `client/` | ESLint |
+| Command                       | Where     | What it does                                                         |
+| ----------------------------- | --------- | -------------------------------------------------------------------- |
+| `npm install`                 | root      | Installs every workspace and builds `shared/`                        |
+| `npm run build:shared`        | root      | Rebuilds the shared schemas after you edit `shared/src`              |
+| `npm run dev`                 | `server/` | Builds, then runs the API with nodemon and ts-node                   |
+| `npm run build` / `npm start` | `server/` | Compiles to `dist/` / runs the compiled API                          |
+| `npm run seed`                | `server/` | Clears the database and loads the sample data from `prisma/seedData` |
+| `npm run dev`                 | `client/` | Next.js dev server                                                   |
+| `npm run build` / `npm start` | `client/` | Production build / serve it                                          |
+| `npm run lint`                | `client/` | ESLint                                                               |
 
 ## API
 
 Base URL: `http://localhost:8000`
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/dashboard` | Popular products, and sales, purchase and expense summaries |
-| `GET` | `/products` | List products: paginated, sortable, with case-insensitive name search |
-| `POST` | `/products` | Create a product |
-| `GET` | `/users` | List users |
-| `GET` | `/expenses` | Expenses by category |
+| Method | Path         | Description                                                           |
+| ------ | ------------ | --------------------------------------------------------------------- |
+| `GET`  | `/dashboard` | Popular products, and sales, purchase and expense summaries           |
+| `GET`  | `/products`  | List products: paginated, sortable, with case-insensitive name search |
+| `POST` | `/products`  | Create a product                                                      |
+| `GET`  | `/users`     | List users                                                            |
+| `GET`  | `/expenses`  | Expenses by category                                                  |
 
 ### List products
 
@@ -123,13 +123,13 @@ Base URL: `http://localhost:8000`
 GET /products?search=phlox&page=1&pageSize=20&sortBy=price&sortOrder=desc
 ```
 
-| Parameter | Default | Rules |
-| --- | --- | --- |
-| `search` | none | Case-insensitive match on the product name, up to 100 characters |
-| `page` | `1` | 1 or more |
-| `pageSize` | `20` | 1–100 |
-| `sortBy` | `name` | `name`, `price`, `rating` or `stockQuantity` |
-| `sortOrder` | `asc` | `asc` or `desc` |
+| Parameter   | Default | Rules                                                            |
+| ----------- | ------- | ---------------------------------------------------------------- |
+| `search`    | none    | Case-insensitive match on the product name, up to 100 characters |
+| `page`      | `1`     | 1 or more                                                        |
+| `pageSize`  | `20`    | 1–100                                                            |
+| `sortBy`    | `name`  | `name`, `price`, `rating` or `stockQuantity`                     |
+| `sortOrder` | `asc`   | `asc` or `desc`                                                  |
 
 ```json
 { "items": [ ... ], "total": 35, "page": 1, "pageSize": 20, "totalPages": 2 }
@@ -146,13 +146,13 @@ Content-Type: application/json
 { "name": "Desk Lamp", "price": 24.99, "stockQuantity": 40, "rating": 4.5 }
 ```
 
-| Field | Type | Rules |
-| --- | --- | --- |
-| `name` | string | Required, 1–200 characters, trimmed |
-| `price` | number | 0 to 1,000,000 |
-| `stockQuantity` | integer | 0 or more |
-| `rating` | number | Optional, 0–5 |
-| `productId` | string | Optional; the server generates a UUID if omitted |
+| Field           | Type    | Rules                                            |
+| --------------- | ------- | ------------------------------------------------ |
+| `name`          | string  | Required, 1–200 characters, trimmed              |
+| `price`         | number  | 0 to 1,000,000                                   |
+| `stockQuantity` | integer | 0 or more                                        |
+| `rating`        | number  | Optional, 0–5                                    |
+| `productId`     | string  | Optional; the server generates a UUID if omitted |
 
 Returns `201` with the created product.
 
@@ -167,12 +167,12 @@ Every error response is JSON with a `message`, plus `details` when there is more
 }
 ```
 
-| Status | When |
-| --- | --- |
-| `400` | Invalid body or query string, or malformed JSON |
-| `404` | Unknown route, or the record doesn't exist |
-| `409` | A record with that unique value (e.g. `productId`) already exists |
-| `500` | Unexpected server error (the details are logged on the server, never sent to the client) |
+| Status | When                                                                                     |
+| ------ | ---------------------------------------------------------------------------------------- |
+| `400`  | Invalid body or query string, or malformed JSON                                          |
+| `404`  | Unknown route, or the record doesn't exist                                               |
+| `409`  | A record with that unique value (e.g. `productId`) already exists                        |
+| `500`  | Unexpected server error (the details are logged on the server, never sent to the client) |
 
 ## Known limitations
 

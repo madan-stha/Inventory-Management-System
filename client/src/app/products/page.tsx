@@ -6,7 +6,12 @@ import {
   useCreateProductMutation,
   useGetProductsQuery,
 } from "@/state/api";
-import { ChevronLeft, ChevronRight, PlusCircleIcon, Search } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  PlusCircleIcon,
+  Search,
+} from "lucide-react";
 import Header from "@/app/(components)/Header";
 import Rating from "@/app/(components)/Rating";
 import CreateProductModal from "./CreateProductModal";

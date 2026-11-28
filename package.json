@@ -8,6 +8,17 @@
   ],
   "scripts": {
     "build:shared": "npm run build -w @inventory/shared",
-    "postinstall": "npm run build:shared"
+    "postinstall": "npm run build:shared",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "prepare": "husky"
+  },
+  "devDependencies": {
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.10.1"
+  },
+  "lint-staged": {
+    "*.{ts,tsx,js,mjs,cjs,json,md,css,yml,yaml}": "prettier --write"
   }
 }
