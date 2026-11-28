@@ -1,0 +1,15 @@
+# Keep the build context small and free of local state and secrets.
+.git
+.github
+.husky
+.claude
+**/node_modules
+**/dist
+**/dist-seed
+**/.next
+**/coverage
+**/.env
+**/.env.*
+!**/.env.example
+**/*.log
+.DS_Store

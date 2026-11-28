@@ -25,6 +25,7 @@ This repository uses npm workspaces:
 
 ```
 .
+├── docker-compose.yml   Postgres + API + client
 ├── shared/   @inventory/shared: Zod schemas and types used by server and client
 ├── server/   Express + Prisma REST API
 │   ├── prisma/          schema, migrations, seed script and seed data
@@ -41,47 +42,47 @@ This repository uses npm workspaces:
 
 ## Getting started
 
-### Prerequisites
+### Option A: Docker (quickest)
 
-- Node.js 20.9 or newer (required by Next.js 16)
-- PostgreSQL 14 or newer, running locally
+Requires [Docker](https://docs.docker.com/get-docker/). This starts Postgres, the API and the client, applies migrations, and loads the sample data on first run:
 
-### 1. Install dependencies
+```bash
+docker compose up --build
+```
 
-Run this from the repository root. It installs all three workspaces and builds `shared/`.
+Open http://localhost:3000. The API is at http://localhost:8000. Data is kept in the `pgdata` volume between runs; `docker compose down -v` deletes it.
+
+### Option B: Run locally
+
+Requires Node.js 20.9 or newer (Next.js 16 needs it) and a Postgres database.
+
+**1. Install dependencies** from the repository root. This installs all three workspaces and builds `shared/`:
 
 ```bash
 npm install
 ```
 
-### 2. Set up the database
+**2. Configure the database.** Copy the example env files:
 
 ```bash
-createdb inventory
+cp server/.env.example server/.env && cp client/.env.example client/.env.local
 ```
 
+Then point `DATABASE_URL` in `server/.env` at a database, either:
+
+- a local Postgres: run `createdb inventory` and replace `USER` with your Postgres user, or
+- Postgres in Docker: run `docker compose up -d db` and use the second `DATABASE_URL` in the file (port 5433).
+
+**3. Create the tables and load the sample data:**
+
 ```bash
-cp server/.env.example server/.env
+cd server && npx prisma migrate deploy && npm run seed
 ```
 
-Edit `server/.env` and replace `USER` in `DATABASE_URL` with your Postgres user. Then create the tables and load the sample data:
+**4. Start everything** (shared package watcher, API on :8000, client on :3000) from the root:
 
 ```bash
-cd server && npx prisma generate && npx prisma migrate deploy && npm run seed
-```
-
-### 3. Run the app
-
-Start the API (http://localhost:8000):
-
-```bash
-npm run dev -w server
-```
-
-In a second terminal, start the client (http://localhost:3000):
-
-```bash
-cp client/.env.example client/.env.local && npm run dev -w client
+npm run dev
 ```
 
 ## Code quality
@@ -102,6 +103,7 @@ cp client/.env.example client/.env.local && npm run dev -w client
 
 | Command                                   | Where     | What it does                                                         |
 | ----------------------------------------- | --------- | -------------------------------------------------------------------- |
+| `npm run dev`                             | root      | Starts the shared watcher, API and client together                   |
 | `npm install`                             | root      | Installs every workspace and builds `shared/`                        |
 | `npm run build:shared`                    | root      | Rebuilds the shared schemas after you edit `shared/src`              |
 | `npm run lint` / `npm run lint:fix`       | root      | ESLint across client, server and shared                              |
@@ -119,6 +121,7 @@ Base URL: `http://localhost:8000`
 
 | Method | Path         | Description                                                           |
 | ------ | ------------ | --------------------------------------------------------------------- |
+| `GET`  | `/health`    | Liveness check; also confirms the database is reachable               |
 | `GET`  | `/dashboard` | Popular products, and sales, purchase and expense summaries           |
 | `GET`  | `/products`  | List products: paginated, sortable, with case-insensitive name search |
 | `POST` | `/products`  | Create a product                                                      |

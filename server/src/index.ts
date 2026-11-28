@@ -23,6 +23,16 @@ app.use(helmet.crossOriginResourcePolicy({ policy: "cross-origin" }));
 app.use(morgan("common"));
 app.use(cors());
 
+// HEALTH CHECK: used by Docker and load balancers; also verifies the DB.
+app.get("/health", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "unavailable" });
+  }
+});
+
 // ROUTES
 app.use("/dashboard", dashboardRoutes);
 app.use("/products", productRoutes);

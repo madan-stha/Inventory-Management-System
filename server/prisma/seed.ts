@@ -48,7 +48,18 @@ async function main() {
     "expenseByCategory.json",
   ];
 
-  await deleteAllData(orderedFileNames);
+  // --if-empty: used by the Docker entrypoint so restarts never wipe data.
+  if (process.argv.includes("--if-empty")) {
+    const existing = await prisma.products.count();
+    if (existing > 0) {
+      console.info(`Database already has ${existing} products; skipping seed.`);
+      return;
+    }
+  }
+
+  // Delete children before parents (reverse of insert order) so foreign keys
+  // such as Sales.productId -> Products don't block the delete.
+  await deleteAllData([...orderedFileNames].reverse());
 
   for (const fileName of orderedFileNames) {
     const filePath = path.join(dataDirectory, fileName);
@@ -74,6 +85,7 @@ async function main() {
 main()
   .catch((e) => {
     console.error(e);
+    process.exitCode = 1;
   })
   .finally(async () => {
     await prisma.$disconnect();
