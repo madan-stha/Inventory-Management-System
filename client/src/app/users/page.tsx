@@ -1,6 +1,6 @@
 "use client";
 
-import { useGetProductsQuery, useGetUsersQuery } from "@/state/api";
+import { useGetUsersQuery } from "@/state/api";
 import Header from "@/app/(components)/Header";
 import { DataGrid, GridColDef } from "@mui/x-data-grid";
 

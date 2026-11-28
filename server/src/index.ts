@@ -4,6 +4,7 @@ import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import { prisma } from "./lib/prisma";
+import { jsonReplacer } from "./lib/jsonReplacer";
 import { errorHandler, notFound } from "./middleware/errorHandler";
 // ROUTE IMPORTS
 import dashboardRoutes from "./routes/dashboardRoutes";
@@ -14,12 +15,23 @@ import expenseRoutes from "./routes/expenseRoutes";
 // CONFIGURATIONS
 dotenv.config();
 const app = express();
+app.set("json replacer", jsonReplacer);
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(helmet());
 app.use(helmet.crossOriginResourcePolicy({ policy: "cross-origin" }));
 app.use(morgan("common"));
 app.use(cors());
+
+// HEALTH CHECK: used by Docker and load balancers; also verifies the DB.
+app.get("/health", async (_req, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: "ok" });
+  } catch {
+    res.status(503).json({ status: "unavailable" });
+  }
+});
 
 // ROUTES
 app.use("/dashboard", dashboardRoutes);
@@ -34,11 +46,11 @@ app.use(errorHandler);
 // SERVER
 const port = process.env.PORT || 3001;
 const server = app.listen(port, () => {
-  console.log(`Server running on port ${port}`);
+  console.info(`Server running on port ${port}`);
 });
 
 const shutdown = (signal: string) => {
-  console.log(`${signal} received, shutting down`);
+  console.info(`${signal} received, shutting down`);
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(0);

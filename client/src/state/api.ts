@@ -1,5 +1,9 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
-import type { CreateProductInput } from "@inventory/shared";
+import type {
+  CreateProductInput,
+  Paginated,
+  ProductQueryInput,
+} from "@inventory/shared";
 
 export interface Product {
   productId: string;
@@ -32,9 +36,9 @@ export interface ExpenseSummary {
 }
 
 export interface ExpenseByCategorySummary {
-  expenseByCategorySummaryId: string;
+  expenseByCategoryId: string;
   category: string;
-  amount: string;
+  amount: number;
   date: string;
 }
 
@@ -61,10 +65,15 @@ export const api = createApi({
       query: () => "/dashboard",
       providesTags: ["DashboardMetrics"],
     }),
-    getProducts: build.query<Product[], string | void>({
-      query: (search) => ({
+    getProducts: build.query<Paginated<Product>, ProductQueryInput | void>({
+      query: (params) => ({
         url: "/products",
-        params: search ? { search } : {},
+        // Drop empty values so the server applies its defaults.
+        params: Object.fromEntries(
+          Object.entries(params ?? {}).filter(
+            ([, value]) => value !== undefined && value !== ""
+          )
+        ),
       }),
       providesTags: ["Products"],
     }),

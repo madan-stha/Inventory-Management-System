@@ -25,6 +25,15 @@ type AggregratedData = {
   [category: string]: AggregratedDataItem;
 };
 
+const CATEGORY_COLORS = [
+  "#2563eb",
+  "#db2777",
+  "#f59e0b",
+  "#10b981",
+  "#8b5cf6",
+  "#ef4444",
+];
+
 const Expenses = () => {
   const [activeIndex, setActiveIndex] = useState(0);
   const [selectedCategory, setSelectedCategory] = useState("All");
@@ -56,18 +65,20 @@ const Expenses = () => {
         return matchesCategory && matchesDate;
       })
       .reduce((acc: AggregratedData, data: ExpenseByCategorySummary) => {
-        const amount = parseInt(data.amount);
         if (!acc[data.category]) {
           acc[data.category] = { name: data.category, amount: 0 };
-          acc[data.category].color = `#${Math.floor(
-            Math.random() * 16777215
-          ).toString(16)}`;
-          acc[data.category].amount += amount;
         }
+        acc[data.category].amount += Number(data.amount);
         return acc;
       }, {});
 
-    return Object.values(filtered);
+    // Stable colours: same category, same colour on every render.
+    return Object.values(filtered)
+      .sort((a, b) => a.name.localeCompare(b.name))
+      .map((item, index) => ({
+        ...item,
+        color: CATEGORY_COLORS[index % CATEGORY_COLORS.length],
+      }));
   }, [expenses, selectedCategory, startDate, endDate]);
 
   const classNames = {

@@ -6,20 +6,29 @@ import {
   useCreateProductMutation,
   useGetProductsQuery,
 } from "@/state/api";
-import { PlusCircleIcon, Search } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  PlusCircleIcon,
+  Search,
+} from "lucide-react";
 import Header from "@/app/(components)/Header";
 import Rating from "@/app/(components)/Rating";
 import CreateProductModal from "./CreateProductModal";
 
+const PAGE_SIZE = 12;
+
 const Products = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [page, setPage] = useState(1);
 
-  const {
-    data: products,
-    isLoading,
-    isError,
-  } = useGetProductsQuery(searchTerm);
+  const { data, isLoading, isFetching, isError } = useGetProductsQuery({
+    search: searchTerm,
+    page,
+    pageSize: PAGE_SIZE,
+  });
+  const products = data?.items;
 
   const [createProduct] = useCreateProductMutation();
   // unwrap() rethrows API errors so the modal can show them.
@@ -31,7 +40,7 @@ const Products = () => {
     return <div className="py-4">Loading...</div>;
   }
 
-  if (isError || !products) {
+  if (isError || !data || !products) {
     return (
       <div className="text-center text-red-500 py-4">
         Failed to fetch products
@@ -48,7 +57,10 @@ const Products = () => {
             className="w-full py-2 px-4 rounded bg-white"
             placeholder="Search products ..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => {
+              setSearchTerm(e.target.value);
+              setPage(1);
+            }}
           />
         </div>
       </div>
@@ -84,7 +96,7 @@ const Products = () => {
                 <div className="text-sm text-gray-600 mt-1">
                   Stock: {product.stockQuantity}
                 </div>
-                {product.rating && (
+                {product.rating != null && (
                   <div className="flex items-center mt-2">
                     <Rating rating={product.rating} />
                   </div>
@@ -93,7 +105,45 @@ const Products = () => {
             </div>
           ))
         )}
+        {products.length === 0 && (
+          <div className="col-span-full text-center text-gray-500 py-10">
+            No products match &ldquo;{searchTerm}&rdquo;
+          </div>
+        )}
       </div>
+
+      {/* PAGINATION */}
+      {data.total > 0 && (
+        <div className="flex items-center justify-between mt-8 text-sm text-gray-600">
+          <span>
+            Showing {(data.page - 1) * data.pageSize + 1}–
+            {Math.min(data.page * data.pageSize, data.total)} of {data.total}
+          </span>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPage((p) => p - 1)}
+              disabled={data.page <= 1 || isFetching}
+              className="flex items-center px-3 py-1 rounded border bg-white hover:bg-gray-100 disabled:opacity-40"
+              aria-label="Previous page"
+            >
+              <ChevronLeft className="w-4 h-4" /> Prev
+            </button>
+            <span>
+              Page {data.page} of {data.totalPages}
+            </span>
+            <button
+              type="button"
+              onClick={() => setPage((p) => p + 1)}
+              disabled={data.page >= data.totalPages || isFetching}
+              className="flex items-center px-3 py-1 rounded border bg-white hover:bg-gray-100 disabled:opacity-40"
+              aria-label="Next page"
+            >
+              Next <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* MODAL */}
       <CreateProductModal

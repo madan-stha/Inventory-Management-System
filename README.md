@@ -2,20 +2,20 @@
 
 A full-stack inventory dashboard for tracking products, stock levels, sales, purchases and expenses.
 
-- **Front end:** Next.js 14 (App Router), Redux Toolkit Query, MUI DataGrid, Recharts and Tailwind CSS, with dark mode
+- **Front end:** Next.js 16 (App Router), React 19, Redux Toolkit Query, MUI DataGrid, Recharts and Tailwind CSS, with dark mode
 - **Back end:** Express, Prisma and PostgreSQL
 - **Shared:** Zod schemas, so the server and the client form validate input with the same rules
 
 ## Features
 
-| Page | What it shows |
-| --- | --- |
+| Page          | What it shows                                                                 |
+| ------------- | ----------------------------------------------------------------------------- |
 | **Dashboard** | Popular products, sales and purchase summaries, expense breakdown by category |
-| **Inventory** | Every product in a sortable, filterable data grid |
-| **Products** | Product cards with search, and a form to create products |
-| **Users** | User list in a data grid |
-| **Expenses** | Expenses by category, with category and date filters and a pie chart |
-| **Settings** | Profile and preference toggles (UI only for now) |
+| **Inventory** | Every product in a sortable, filterable data grid                             |
+| **Products**  | Product cards with search, and a form to create products                      |
+| **Users**     | User list in a data grid                                                      |
+| **Expenses**  | Expenses by category, with category and date filters and a pie chart          |
+| **Settings**  | Profile and preference toggles (UI only for now)                              |
 
 The API validates every request. When input is invalid it returns a `400` that lists the error for each field, and the create-product form shows those same messages under each input.
 
@@ -25,6 +25,7 @@ This repository uses npm workspaces:
 
 ```
 .
+├── docker-compose.yml   Postgres + API + client
 ├── shared/   @inventory/shared: Zod schemas and types used by server and client
 ├── server/   Express + Prisma REST API
 │   ├── prisma/          schema, migrations, seed script and seed data
@@ -41,81 +42,111 @@ This repository uses npm workspaces:
 
 ## Getting started
 
-### Prerequisites
+### Option A: Docker (quickest)
 
-- Node.js 18 or newer (npm 7+ for workspaces)
-- PostgreSQL 14 or newer, running locally
+Requires [Docker](https://docs.docker.com/get-docker/). This starts Postgres, the API and the client, applies migrations, and loads the sample data on first run:
 
-### 1. Install dependencies
+```bash
+docker compose up --build
+```
 
-Run this from the repository root. It installs all three workspaces and builds `shared/`.
+Open http://localhost:3000. The API is at http://localhost:8000. Data is kept in the `pgdata` volume between runs; `docker compose down -v` deletes it.
+
+### Option B: Run locally
+
+Requires Node.js 20.9 or newer (Next.js 16 needs it) and a Postgres database.
+
+**1. Install dependencies** from the repository root. This installs all three workspaces and builds `shared/`:
 
 ```bash
 npm install
 ```
 
-### 2. Set up the database
+**2. Configure the database.** Copy the example env files:
 
 ```bash
-createdb inventory
+cp server/.env.example server/.env && cp client/.env.example client/.env.local
 ```
+
+Then point `DATABASE_URL` in `server/.env` at a database, either:
+
+- a local Postgres: run `createdb inventory` and replace `USER` with your Postgres user, or
+- Postgres in Docker: run `docker compose up -d db` and use the second `DATABASE_URL` in the file (port 5433).
+
+**3. Create the tables and load the sample data:**
 
 ```bash
-cp server/.env.example server/.env
+cd server && npx prisma migrate deploy && npm run seed
 ```
 
-Edit `server/.env` and replace `USER` in `DATABASE_URL` with your Postgres user. Then create the tables and load the sample data:
+**4. Start everything** (shared package watcher, API on :8000, client on :3000) from the root:
 
 ```bash
-cd server && npx prisma generate && npx prisma migrate deploy && npm run seed
+npm run dev
 ```
 
-### 3. Run the app
+## Code quality
 
-Start the API (http://localhost:8000):
-
-```bash
-npm run dev -w server
-```
-
-In a second terminal, start the client (http://localhost:3000):
-
-```bash
-cp client/.env.example client/.env.local && npm run dev -w client
-```
+- **ESLint 9** (single root `eslint.config.mjs`): Next.js and React rules for the client, typescript-eslint for the server and shared packages.
+- **Prettier** formats everything; `eslint-config-prettier` keeps the two from conflicting.
+- **Husky + lint-staged**: on every commit, staged files are linted (`eslint --fix`) and formatted.
 
 ## Environment variables
 
-| File | Variable | Example | Purpose |
-| --- | --- | --- | --- |
-| `server/.env` | `DATABASE_URL` | `postgresql://USER@localhost:5432/inventory?schema=public` | Postgres connection string used by Prisma |
-| `server/.env` | `PORT` | `8000` | API port (defaults to `3001` if unset) |
-| `client/.env.local` | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000` | Where the client sends API requests |
+| File                | Variable                   | Example                                                    | Purpose                                   |
+| ------------------- | -------------------------- | ---------------------------------------------------------- | ----------------------------------------- |
+| `server/.env`       | `DATABASE_URL`             | `postgresql://USER@localhost:5432/inventory?schema=public` | Postgres connection string used by Prisma |
+| `server/.env`       | `PORT`                     | `8000`                                                     | API port (defaults to `3001` if unset)    |
+| `client/.env.local` | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000`                                    | Where the client sends API requests       |
 
 ## Scripts
 
-| Command | Where | What it does |
-| --- | --- | --- |
-| `npm install` | root | Installs every workspace and builds `shared/` |
-| `npm run build:shared` | root | Rebuilds the shared schemas after you edit `shared/src` |
-| `npm run dev` | `server/` | Builds, then runs the API with nodemon and ts-node |
-| `npm run build` / `npm start` | `server/` | Compiles to `dist/` / runs the compiled API |
-| `npm run seed` | `server/` | Clears the database and loads the sample data from `prisma/seedData` |
-| `npm run dev` | `client/` | Next.js dev server |
-| `npm run build` / `npm start` | `client/` | Production build / serve it |
-| `npm run lint` | `client/` | ESLint |
+| Command                                   | Where     | What it does                                                         |
+| ----------------------------------------- | --------- | -------------------------------------------------------------------- |
+| `npm run dev`                             | root      | Starts the shared watcher, API and client together                   |
+| `npm install`                             | root      | Installs every workspace and builds `shared/`                        |
+| `npm run build:shared`                    | root      | Rebuilds the shared schemas after you edit `shared/src`              |
+| `npm run lint` / `npm run lint:fix`       | root      | ESLint across client, server and shared                              |
+| `npm run format` / `npm run format:check` | root      | Prettier                                                             |
+| `npm run typecheck`                       | root      | Type-checks server and client                                        |
+| `npm run dev`                             | `server/` | Builds, then runs the API with nodemon and ts-node                   |
+| `npm run build` / `npm start`             | `server/` | Compiles to `dist/` / runs the compiled API                          |
+| `npm run seed`                            | `server/` | Clears the database and loads the sample data from `prisma/seedData` |
+| `npm run dev`                             | `client/` | Next.js dev server                                                   |
+| `npm run build` / `npm start`             | `client/` | Production build / serve it                                          |
 
 ## API
 
 Base URL: `http://localhost:8000`
 
-| Method | Path | Description |
-| --- | --- | --- |
-| `GET` | `/dashboard` | Popular products, and sales, purchase and expense summaries |
-| `GET` | `/products?search=` | List products, with an optional name filter |
-| `POST` | `/products` | Create a product |
-| `GET` | `/users` | List users |
-| `GET` | `/expenses` | Expenses by category |
+| Method | Path         | Description                                                           |
+| ------ | ------------ | --------------------------------------------------------------------- |
+| `GET`  | `/health`    | Liveness check; also confirms the database is reachable               |
+| `GET`  | `/dashboard` | Popular products, and sales, purchase and expense summaries           |
+| `GET`  | `/products`  | List products: paginated, sortable, with case-insensitive name search |
+| `POST` | `/products`  | Create a product                                                      |
+| `GET`  | `/users`     | List users                                                            |
+| `GET`  | `/expenses`  | Expenses by category                                                  |
+
+### List products
+
+```http
+GET /products?search=phlox&page=1&pageSize=20&sortBy=price&sortOrder=desc
+```
+
+| Parameter   | Default | Rules                                                            |
+| ----------- | ------- | ---------------------------------------------------------------- |
+| `search`    | none    | Case-insensitive match on the product name, up to 100 characters |
+| `page`      | `1`     | 1 or more                                                        |
+| `pageSize`  | `20`    | 1–100                                                            |
+| `sortBy`    | `name`  | `name`, `price`, `rating` or `stockQuantity`                     |
+| `sortOrder` | `asc`   | `asc` or `desc`                                                  |
+
+```json
+{ "items": [ ... ], "total": 35, "page": 1, "pageSize": 20, "totalPages": 2 }
+```
+
+Money values are stored as exact `DECIMAL(12,2)` in Postgres and returned as JSON numbers.
 
 ### Create a product
 
@@ -126,13 +157,13 @@ Content-Type: application/json
 { "name": "Desk Lamp", "price": 24.99, "stockQuantity": 40, "rating": 4.5 }
 ```
 
-| Field | Type | Rules |
-| --- | --- | --- |
-| `name` | string | Required, 1–200 characters, trimmed |
-| `price` | number | 0 to 1,000,000 |
-| `stockQuantity` | integer | 0 or more |
-| `rating` | number | Optional, 0–5 |
-| `productId` | string | Optional; the server generates a UUID if omitted |
+| Field           | Type    | Rules                                            |
+| --------------- | ------- | ------------------------------------------------ |
+| `name`          | string  | Required, 1–200 characters, trimmed              |
+| `price`         | number  | 0 to 1,000,000                                   |
+| `stockQuantity` | integer | 0 or more                                        |
+| `rating`        | number  | Optional, 0–5                                    |
+| `productId`     | string  | Optional; the server generates a UUID if omitted |
 
 Returns `201` with the created product.
 
@@ -147,17 +178,16 @@ Every error response is JSON with a `message`, plus `details` when there is more
 }
 ```
 
-| Status | When |
-| --- | --- |
-| `400` | Invalid body or query string, or malformed JSON |
-| `404` | Unknown route, or the record doesn't exist |
-| `409` | A record with that unique value (e.g. `productId`) already exists |
-| `500` | Unexpected server error (the details are logged on the server, never sent to the client) |
+| Status | When                                                                                     |
+| ------ | ---------------------------------------------------------------------------------------- |
+| `400`  | Invalid body or query string, or malformed JSON                                          |
+| `404`  | Unknown route, or the record doesn't exist                                               |
+| `409`  | A record with that unique value (e.g. `productId`) already exists                        |
+| `500`  | Unexpected server error (the details are logged on the server, never sent to the client) |
 
 ## Known limitations
 
 - Dashboard figures come from pre-seeded summary tables, not from computed transactions.
-- Product search is case-sensitive, and lists aren't paginated yet.
 - The header search, notification badge and Settings page are placeholders.
 
 These and the rest of the planned work are tracked in [ROADMAP.md](ROADMAP.md).

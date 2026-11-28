@@ -36,8 +36,7 @@ const readApiError = (
   error: unknown
 ): { message: string; fieldErrors: FieldErrors } => {
   const data = (error as { data?: unknown })?.data as
-    | { message?: string; details?: { fieldErrors?: FieldErrors } }
-    | undefined;
+    { message?: string; details?: { fieldErrors?: FieldErrors } } | undefined;
   return {
     message: data?.message ?? "Could not create product. Please try again.",
     fieldErrors: data?.details?.fieldErrors ?? {},
