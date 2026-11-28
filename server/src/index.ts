@@ -36,11 +36,11 @@ app.use(errorHandler);
 // SERVER
 const port = process.env.PORT || 3001;
 const server = app.listen(port, () => {
-  console.log(`Server running on port ${port}`);
+  console.info(`Server running on port ${port}`);
 });
 
 const shutdown = (signal: string) => {
-  console.log(`${signal} received, shutting down`);
+  console.info(`${signal} received, shutting down`);
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(0);

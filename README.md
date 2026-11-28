@@ -2,7 +2,7 @@
 
 A full-stack inventory dashboard for tracking products, stock levels, sales, purchases and expenses.
 
-- **Front end:** Next.js 14 (App Router), Redux Toolkit Query, MUI DataGrid, Recharts and Tailwind CSS, with dark mode
+- **Front end:** Next.js 16 (App Router), React 19, Redux Toolkit Query, MUI DataGrid, Recharts and Tailwind CSS, with dark mode
 - **Back end:** Express, Prisma and PostgreSQL
 - **Shared:** Zod schemas, so the server and the client form validate input with the same rules
 
@@ -43,7 +43,7 @@ This repository uses npm workspaces:
 
 ### Prerequisites
 
-- Node.js 18 or newer (npm 7+ for workspaces)
+- Node.js 20.9 or newer (required by Next.js 16)
 - PostgreSQL 14 or newer, running locally
 
 ### 1. Install dependencies
@@ -84,6 +84,12 @@ In a second terminal, start the client (http://localhost:3000):
 cp client/.env.example client/.env.local && npm run dev -w client
 ```
 
+## Code quality
+
+- **ESLint 9** (single root `eslint.config.mjs`): Next.js and React rules for the client, typescript-eslint for the server and shared packages.
+- **Prettier** formats everything; `eslint-config-prettier` keeps the two from conflicting.
+- **Husky + lint-staged**: on every commit, staged files are linted (`eslint --fix`) and formatted.
+
 ## Environment variables
 
 | File                | Variable                   | Example                                                    | Purpose                                   |
@@ -94,16 +100,18 @@ cp client/.env.example client/.env.local && npm run dev -w client
 
 ## Scripts
 
-| Command                       | Where     | What it does                                                         |
-| ----------------------------- | --------- | -------------------------------------------------------------------- |
-| `npm install`                 | root      | Installs every workspace and builds `shared/`                        |
-| `npm run build:shared`        | root      | Rebuilds the shared schemas after you edit `shared/src`              |
-| `npm run dev`                 | `server/` | Builds, then runs the API with nodemon and ts-node                   |
-| `npm run build` / `npm start` | `server/` | Compiles to `dist/` / runs the compiled API                          |
-| `npm run seed`                | `server/` | Clears the database and loads the sample data from `prisma/seedData` |
-| `npm run dev`                 | `client/` | Next.js dev server                                                   |
-| `npm run build` / `npm start` | `client/` | Production build / serve it                                          |
-| `npm run lint`                | `client/` | ESLint                                                               |
+| Command                                   | Where     | What it does                                                         |
+| ----------------------------------------- | --------- | -------------------------------------------------------------------- |
+| `npm install`                             | root      | Installs every workspace and builds `shared/`                        |
+| `npm run build:shared`                    | root      | Rebuilds the shared schemas after you edit `shared/src`              |
+| `npm run lint` / `npm run lint:fix`       | root      | ESLint across client, server and shared                              |
+| `npm run format` / `npm run format:check` | root      | Prettier                                                             |
+| `npm run typecheck`                       | root      | Type-checks server and client                                        |
+| `npm run dev`                             | `server/` | Builds, then runs the API with nodemon and ts-node                   |
+| `npm run build` / `npm start`             | `server/` | Compiles to `dist/` / runs the compiled API                          |
+| `npm run seed`                            | `server/` | Clears the database and loads the sample data from `prisma/seedData` |
+| `npm run dev`                             | `client/` | Next.js dev server                                                   |
+| `npm run build` / `npm start`             | `client/` | Production build / serve it                                          |
 
 ## API
 

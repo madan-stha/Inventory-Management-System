@@ -1,4 +1,4 @@
-import { useRef } from "react";
+import { useEffect, useState } from "react";
 import { combineReducers, configureStore } from "@reduxjs/toolkit";
 import {
   TypedUseSelectorHook,
@@ -80,15 +80,16 @@ export default function StoreProvider({
 }: {
   children: React.ReactNode;
 }) {
-  const storeRef = useRef<AppStore>();
-  if (!storeRef.current) {
-    storeRef.current = makeStore();
-    setupListeners(storeRef.current.dispatch);
-  }
-  const persistor = persistStore(storeRef.current);
+  // Lazy initialisers run once per app instance, so the store and its
+  // persistor are created a single time rather than on every render.
+  const [store] = useState(makeStore);
+  const [persistor] = useState(() => persistStore(store));
+
+  // Enables RTK Query's refetchOnFocus / refetchOnReconnect behaviour.
+  useEffect(() => setupListeners(store.dispatch), [store]);
 
   return (
-    <Provider store={storeRef.current}>
+    <Provider store={store}>
       <PersistGate loading={null} persistor={persistor}>
         {children}
       </PersistGate>

@@ -9,7 +9,7 @@ type StatDetail = {
 };
 type StatProps = {
   title: string;
-  primaryIcon: JSX.Element;
+  primaryIcon: React.ReactNode;
   details: StatDetail[];
   dateRange: string;
 };

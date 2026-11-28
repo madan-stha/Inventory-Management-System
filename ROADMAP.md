@@ -28,8 +28,8 @@ Goal: anyone can clone and run it in 2 minutes, and the code looks professional.
 - [x] Request validation with **Zod**, returning 400 with field errors (share the schemas with the client form).
 - [x] Switch money fields to `Decimal`; make relations consistent; add indexes on `productId` and `timestamp`.
 - [x] Case-insensitive search (`mode: "insensitive"`); server-side pagination and sorting for the DataGrid.
-- [ ] ESLint + Prettier on both apps; Husky pre-commit hook.
-- [ ] Upgrade to Next 15 / React 19 and fix the Recharts `defaultProps` console warnings.
+- [x] ESLint + Prettier across all workspaces; Husky pre-commit hook.
+- [x] Upgrade to Next 16 / React 19 and fix the Recharts `defaultProps` console warnings.
 
 ## Phase 2 — Make it a real inventory system (≈2 weeks)
 

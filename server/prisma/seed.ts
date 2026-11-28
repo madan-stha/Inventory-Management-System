@@ -1,7 +1,18 @@
 import { PrismaClient } from "@prisma/client";
 import fs from "fs";
 import path from "path";
+
 const prisma = new PrismaClient();
+
+// The subset of a Prisma model delegate this script uses. Models are looked up
+// by name from the seed file names, so they can't be typed individually.
+type ModelDelegate = {
+  deleteMany: (args?: object) => Promise<unknown>;
+  create: (args: { data: unknown }) => Promise<unknown>;
+};
+
+const getModel = (name: string): ModelDelegate | undefined =>
+  (prisma as unknown as Record<string, ModelDelegate | undefined>)[name];
 
 async function deleteAllData(orderedFileNames: string[]) {
   const modelNames = orderedFileNames.map((fileName) => {
@@ -10,10 +21,10 @@ async function deleteAllData(orderedFileNames: string[]) {
   });
 
   for (const modelName of modelNames) {
-    const model: any = prisma[modelName as keyof typeof prisma];
+    const model = getModel(modelName);
     if (model) {
       await model.deleteMany({});
-      console.log(`Cleared data from ${modelName}`);
+      console.info(`Cleared data from ${modelName}`);
     } else {
       console.error(
         `Model ${modelName} not found. Please ensure the model name is correctly specified.`
@@ -43,7 +54,7 @@ async function main() {
     const filePath = path.join(dataDirectory, fileName);
     const jsonData = JSON.parse(fs.readFileSync(filePath, "utf-8"));
     const modelName = path.basename(fileName, path.extname(fileName));
-    const model: any = prisma[modelName as keyof typeof prisma];
+    const model = getModel(modelName);
 
     if (!model) {
       console.error(`No Prisma model matches the file name: ${fileName}`);
@@ -56,7 +67,7 @@ async function main() {
       });
     }
 
-    console.log(`Seeded ${modelName} with data from ${fileName}`);
+    console.info(`Seeded ${modelName} with data from ${fileName}`);
   }
 }
 
