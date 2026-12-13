@@ -1,11 +1,13 @@
-import { LucideIcon } from "lucide-react";
 import React from "react";
+import { ChangeBadge } from "./format";
 
 type StatDetail = {
   title: string;
   amount: string;
-  changePercentage: number;
-  IconComponent: LucideIcon;
+  /** Percent change vs the previous period; omit for point-in-time figures. */
+  change?: number | null;
+  /** For costs: a rise is shown in red. */
+  invert?: boolean;
 };
 type StatProps = {
   title: string;
@@ -15,19 +17,13 @@ type StatProps = {
 };
 
 const StatCard = ({ title, primaryIcon, details, dateRange }: StatProps) => {
-  const formatPercentage = (value: number) => {
-    const signal = value >= 0 ? "+" : "";
-    return `${signal}${value.toFixed()}%`;
-  };
-  const getChangeColor = (value: number) =>
-    value >= 0 ? "text-green-500" : "text-red-500";
   return (
     <div className="md:row-span-1 xl:row-span-2 bg-white col-span-1 shadow-md rounded-2xl flex flex-col justify-between">
       {/* HEADER */}
-      <div className="">
-        <div className="flex justify-between items-center mb-2 px-5 pt-5">
+      <div>
+        <div className="flex justify-between items-center gap-2 mb-2 px-5 pt-5">
           <h2 className="font-semibold text-lg text-gray-700">{title}</h2>
-          <span className="text-xs text-gray-400">{dateRange}</span>
+          <span className="text-xs text-gray-400 text-right">{dateRange}</span>
         </div>
         <hr />
       </div>
@@ -38,24 +34,18 @@ const StatCard = ({ title, primaryIcon, details, dateRange }: StatProps) => {
         </div>
         <div className="flex-1">
           {details.map((detail, index) => (
-            <React.Fragment key={index}>
-              <div className="flex items-center justify-between my-4">
+            <React.Fragment key={detail.title}>
+              <div className="grid grid-cols-[1fr_auto_4.5rem] items-center gap-3 my-4">
                 <span className="text-gray-500">{detail.title}</span>
                 <span className="font-bold text-gray-800">{detail.amount}</span>
-                <div className="flex items-center">
-                  <detail.IconComponent
-                    className={`w-4 h-4 mr-1 ${getChangeColor(
-                      detail.changePercentage
-                    )}`}
-                  />
-                  <span
-                    className={`font-medium ${getChangeColor(
-                      detail.changePercentage
-                    )}`}
-                  >
-                    {formatPercentage(detail.changePercentage)}
-                  </span>
-                </div>
+                <span className="text-right">
+                  {detail.change !== undefined && (
+                    <ChangeBadge
+                      change={detail.change}
+                      invert={detail.invert}
+                    />
+                  )}
+                </span>
               </div>
               {index < details.length - 1 && <hr />}
             </React.Fragment>

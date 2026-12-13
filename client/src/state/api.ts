@@ -1,6 +1,9 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import type {
   CreateProductInput,
+  DashboardMetrics,
+  DashboardRange,
+  Expense,
   Paginated,
   PaginationQueryInput,
   ProductQueryInput,
@@ -19,41 +22,6 @@ export interface Product {
 }
 
 export type NewProduct = CreateProductInput;
-
-export interface SalesSummary {
-  salesSummaryId: string;
-  totalValue: number;
-  changePercentage?: number;
-  date: string;
-}
-
-export interface PurchaseSummary {
-  purchaseSummaryId: string;
-  totalPurchased: number;
-  changePercentage?: number;
-  date: string;
-}
-
-export interface ExpenseSummary {
-  expenseSummaryId: string;
-  totalExpenses: number;
-  date: string;
-}
-
-export interface ExpenseByCategorySummary {
-  expenseByCategoryId: string;
-  category: string;
-  amount: number;
-  date: string;
-}
-
-export interface DashboardMetrics {
-  popularProducts: Product[];
-  salesSummary: SalesSummary[];
-  purchaseSummary: PurchaseSummary[];
-  expenseSummary: ExpenseSummary[];
-  expenseByCategorySummary: ExpenseByCategorySummary[];
-}
 
 export interface User {
   userId: string;
@@ -91,8 +59,8 @@ export const api = createApi({
     "Expenses",
   ],
   endpoints: (build) => ({
-    getDashboardMetrics: build.query<DashboardMetrics, void>({
-      query: () => "/dashboard",
+    getDashboardMetrics: build.query<DashboardMetrics, DashboardRange>({
+      query: (range) => ({ url: "/dashboard", params: { range } }),
       providesTags: ["DashboardMetrics"],
     }),
     getProducts: build.query<Paginated<Product>, ProductQueryInput | void>({
@@ -149,7 +117,7 @@ export const api = createApi({
       query: () => "/users",
       providesTags: ["Users"],
     }),
-    getExpenseByCategory: build.query<ExpenseByCategorySummary[], void>({
+    getExpenses: build.query<Expense[], void>({
       query: () => "/expenses",
       providesTags: ["Expenses"],
     }),
@@ -166,5 +134,5 @@ export const {
   useRecordPurchaseMutation,
   useAdjustStockMutation,
   useGetUsersQuery,
-  useGetExpenseByCategoryQuery,
+  useGetExpensesQuery,
 } = api;

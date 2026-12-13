@@ -1,53 +1,16 @@
 import { PrismaClient } from "@prisma/client";
 import fs from "fs";
 import path from "path";
+import { generateSampleData, type SeedProduct } from "./sampleData";
 
 const prisma = new PrismaClient();
 
-// The subset of a Prisma model delegate this script uses. Models are looked up
-// by name from the seed file names, so they can't be typed individually.
-type ModelDelegate = {
-  deleteMany: (args?: object) => Promise<unknown>;
-  create: (args: { data: unknown }) => Promise<unknown>;
-};
-
-const getModel = (name: string): ModelDelegate | undefined =>
-  (prisma as unknown as Record<string, ModelDelegate | undefined>)[name];
-
-async function deleteAllData(orderedFileNames: string[]) {
-  const modelNames = orderedFileNames.map((fileName) => {
-    const modelName = path.basename(fileName, path.extname(fileName));
-    return modelName.charAt(0).toUpperCase() + modelName.slice(1);
-  });
-
-  for (const modelName of modelNames) {
-    const model = getModel(modelName);
-    if (model) {
-      await model.deleteMany({});
-      console.info(`Cleared data from ${modelName}`);
-    } else {
-      console.error(
-        `Model ${modelName} not found. Please ensure the model name is correctly specified.`
-      );
-    }
-  }
-}
+const readSeedFile = <T>(fileName: string): T =>
+  JSON.parse(
+    fs.readFileSync(path.join(__dirname, "seedData", fileName), "utf-8")
+  ) as T;
 
 async function main() {
-  const dataDirectory = path.join(__dirname, "seedData");
-
-  const orderedFileNames = [
-    "products.json",
-    "expenseSummary.json",
-    "sales.json",
-    "salesSummary.json",
-    "purchases.json",
-    "purchaseSummary.json",
-    "users.json",
-    "expenses.json",
-    "expenseByCategory.json",
-  ];
-
   // --if-empty: used by the Docker entrypoint so restarts never wipe data.
   if (process.argv.includes("--if-empty")) {
     const existing = await prisma.products.count();
@@ -57,31 +20,40 @@ async function main() {
     }
   }
 
-  // Delete children before parents (reverse of insert order) so foreign keys
-  // such as Sales.productId -> Products don't block the delete. Stock
-  // movements have no seed file but reference products, sales and purchases.
-  await prisma.stockMovements.deleteMany({});
-  await deleteAllData([...orderedFileNames].reverse());
+  const users =
+    readSeedFile<{ userId: string; name: string; email: string }[]>(
+      "users.json"
+    );
+  // Product names, prices and ratings come from the file; stock levels come
+  // from the simulated two years of trading.
+  const catalogue = readSeedFile<SeedProduct[]>("products.json");
+  const data = generateSampleData(catalogue);
 
-  for (const fileName of orderedFileNames) {
-    const filePath = path.join(dataDirectory, fileName);
-    const jsonData = JSON.parse(fs.readFileSync(filePath, "utf-8"));
-    const modelName = path.basename(fileName, path.extname(fileName));
-    const model = getModel(modelName);
+  await prisma.$transaction(
+    async (tx) => {
+      // Children before parents, so foreign keys don't block the delete.
+      await tx.stockMovements.deleteMany();
+      await tx.sales.deleteMany();
+      await tx.purchases.deleteMany();
+      await tx.expenses.deleteMany();
+      await tx.products.deleteMany();
+      await tx.users.deleteMany();
 
-    if (!model) {
-      console.error(`No Prisma model matches the file name: ${fileName}`);
-      continue;
-    }
+      await tx.users.createMany({ data: users });
+      await tx.products.createMany({ data: data.products });
+      await tx.sales.createMany({ data: data.sales });
+      await tx.purchases.createMany({ data: data.purchases });
+      await tx.stockMovements.createMany({ data: data.movements });
+      await tx.expenses.createMany({ data: data.expenses });
+    },
+    { timeout: 60_000 }
+  );
 
-    for (const data of jsonData) {
-      await model.create({
-        data,
-      });
-    }
-
-    console.info(`Seeded ${modelName} with data from ${fileName}`);
-  }
+  console.info(
+    `Seeded ${users.length} users, ${data.products.length} products, ` +
+      `${data.sales.length} sales, ${data.purchases.length} purchases, ` +
+      `${data.expenses.length} expenses and ${data.movements.length} stock movements.`
+  );
 }
 
 main()

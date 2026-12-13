@@ -1,0 +1,223 @@
+import { randomUUID } from "crypto";
+
+/**
+ * Builds two years of believable trading history ending today: sales, restocking
+ * purchases, monthly expenses and the matching stock movements. A fixed random
+ * seed makes the shape of the data the same on every run; only the dates move
+ * so the dashboard's "last 30 days" always has something to show.
+ */
+
+export interface SeedProduct {
+  productId: string;
+  name: string;
+  price: number;
+  rating?: number | null;
+}
+
+const DAYS = 730;
+const DAY_MS = 24 * 60 * 60 * 1000;
+const REORDER_POINT = 20;
+
+// Small deterministic PRNG (mulberry32).
+function createRandom(seed: number) {
+  let state = seed >>> 0;
+  return () => {
+    state = (state + 0x6d2b79f5) >>> 0;
+    let t = state;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+const round2 = (n: number) => Math.round(n * 100) / 100;
+
+export function generateSampleData(products: SeedProduct[], now = new Date()) {
+  const random = createRandom(20240818);
+  const between = (min: number, max: number) => min + random() * (max - min);
+  const intBetween = (min: number, max: number) =>
+    Math.floor(between(min, max + 1));
+  const poisson = (mean: number) => {
+    const limit = Math.exp(-mean);
+    let k = 0;
+    let p = random();
+    while (p > limit) {
+      k++;
+      p *= random();
+    }
+    return k;
+  };
+
+  // Midnight UTC, DAYS - 1 days ago: day 0 of the simulation.
+  const today = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate()
+  );
+  const firstDay = today - (DAYS - 1) * DAY_MS;
+
+  // Some products sell far more than others: shuffle, then give a falling weight.
+  const order = products.map((_, i) => i).sort(() => random() - 0.5);
+  const weights = new Array<number>(products.length);
+  order.forEach((productIndex, rank) => {
+    weights[productIndex] = 1 / Math.pow(rank + 1, 0.9);
+  });
+  const totalWeight = weights.reduce((a, b) => a + b, 0);
+  const pickProduct = () => {
+    let r = random() * totalWeight;
+    for (let i = 0; i < weights.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return i;
+    }
+    return weights.length - 1;
+  };
+
+  const state = products.map((product) => ({
+    stock: intBetween(30, 90),
+    unitCost: round2(product.price * between(0.55, 0.7)),
+    restockDay: null as number | null,
+  }));
+
+  const sales: {
+    saleId: string;
+    productId: string;
+    timestamp: Date;
+    quantity: number;
+    unitPrice: number;
+    totalAmount: number;
+  }[] = [];
+  const purchases: {
+    purchaseId: string;
+    productId: string;
+    timestamp: Date;
+    quantity: number;
+    unitCost: number;
+    totalCost: number;
+  }[] = [];
+  const movements: {
+    productId: string;
+    type: "SALE" | "PURCHASE";
+    quantityChange: number;
+    stockAfter: number;
+    saleId?: string;
+    purchaseId?: string;
+    createdAt: Date;
+  }[] = [];
+  const expenses: {
+    expenseId: string;
+    category: string;
+    amount: number;
+    timestamp: Date;
+  }[] = [];
+
+  const at = (dayStart: number, fromHour: number, toHour: number) =>
+    new Date(dayStart + Math.floor(between(fromHour, toHour) * 3600 * 1000));
+
+  for (let day = 0; day < DAYS; day++) {
+    const dayStart = firstDay + day * DAY_MS;
+    const date = new Date(dayStart);
+    const isToday = dayStart === today;
+    // Today only runs up to the current time.
+    const lastHour = isToday ? (now.getTime() - dayStart) / 3600000 : 24;
+
+    // Deliveries arrive in the morning, before the shop opens.
+    state.forEach((s, i) => {
+      if (s.restockDay !== day || lastHour < 9) return;
+      const quantity = intBetween(60, 160);
+      const purchaseId = randomUUID();
+      const timestamp = at(dayStart, 8, 9);
+      s.stock += quantity;
+      s.restockDay = null;
+      purchases.push({
+        purchaseId,
+        productId: products[i].productId,
+        timestamp,
+        quantity,
+        unitCost: s.unitCost,
+        totalCost: round2(s.unitCost * quantity),
+      });
+      movements.push({
+        productId: products[i].productId,
+        type: "PURCHASE",
+        quantityChange: quantity,
+        stockAfter: s.stock,
+        purchaseId,
+        createdAt: timestamp,
+      });
+    });
+
+    // Busier on weekdays, and the business grows over the year.
+    const weekday = date.getUTCDay() !== 0 && date.getUTCDay() !== 6;
+    const growth = 0.7 + 0.6 * (day / DAYS);
+    const closeHour = Math.min(19, lastHour);
+    const count = closeHour > 9 ? poisson((weekday ? 4 : 2.2) * growth) : 0;
+    const times = Array.from({ length: count }, () =>
+      at(dayStart, 9, closeHour)
+    ).sort((a, b) => a.getTime() - b.getTime());
+
+    for (const timestamp of times) {
+      const i = pickProduct();
+      const s = state[i];
+      const quantity = 1 + Math.floor(Math.pow(random(), 2) * 6);
+      if (s.stock < quantity) continue; // out of stock: the sale is lost
+      const discounted = random() < 0.15;
+      const unitPrice = round2(products[i].price * (discounted ? 0.9 : 1));
+      const saleId = randomUUID();
+      s.stock -= quantity;
+      sales.push({
+        saleId,
+        productId: products[i].productId,
+        timestamp,
+        quantity,
+        unitPrice,
+        totalAmount: round2(unitPrice * quantity),
+      });
+      movements.push({
+        productId: products[i].productId,
+        type: "SALE",
+        quantityChange: -quantity,
+        stockAfter: s.stock,
+        saleId,
+        createdAt: timestamp,
+      });
+    }
+
+    // Reorder anything running low; it arrives a few days later.
+    state.forEach((s) => {
+      if (s.stock < REORDER_POINT && s.restockDay === null) {
+        s.restockDay = day + intBetween(2, 6);
+      }
+    });
+
+    // Running costs.
+    const addExpense = (category: string, min: number, max: number) =>
+      expenses.push({
+        expenseId: randomUUID(),
+        category,
+        amount: round2(between(min, max)),
+        timestamp: at(dayStart, 10, Math.min(17, Math.max(10, lastHour))),
+      });
+    if (lastHour < 10) continue;
+    const dayOfMonth = date.getUTCDate();
+    if (dayOfMonth === 28) addExpense("Salaries", 13200, 14100);
+    if (dayOfMonth === 5) addExpense("Office", 2100, 2800);
+    if (dayOfMonth === 15 && date.getUTCMonth() % 3 === 0) {
+      addExpense("Professional", 900, 1800);
+    }
+    if (random() < 0.08) addExpense("Office", 40, 320);
+  }
+
+  return {
+    products: products.map((product, i) => ({
+      productId: product.productId,
+      name: product.name,
+      price: product.price,
+      rating: product.rating ?? null,
+      stockQuantity: state[i].stock,
+    })),
+    sales,
+    purchases,
+    movements,
+    expenses,
+  };
+}

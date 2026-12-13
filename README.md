@@ -8,15 +8,15 @@ A full-stack inventory dashboard for tracking products, stock levels, sales, pur
 
 ## Features
 
-| Page               | What it shows                                                                   |
-| ------------------ | ------------------------------------------------------------------------------- |
-| **Dashboard**      | Popular products, sales and purchase summaries, expense breakdown by category   |
-| **Inventory**      | Every product in a sortable, filterable data grid                               |
-| **Products**       | Product cards with search and paging, and a form to create products             |
-| **Product detail** | Record sales, purchases and stock adjustments; full stock history (audit trail) |
-| **Users**          | User list in a data grid                                                        |
-| **Expenses**       | Expenses by category, with category and date filters and a pie chart            |
-| **Settings**       | Profile and preference toggles (UI only for now)                                |
+| Page               | What it shows                                                                                                                                                             |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**      | Revenue, sales, units, purchases and expenses for the last 7/30/90 days or 12 months, each compared with the previous period; popular products by units sold; stock value |
+| **Inventory**      | Every product in a sortable, filterable data grid                                                                                                                         |
+| **Products**       | Product cards with search and paging, and a form to create products                                                                                                       |
+| **Product detail** | Record sales, purchases and stock adjustments; full stock history (audit trail)                                                                                           |
+| **Users**          | User list in a data grid                                                                                                                                                  |
+| **Expenses**       | Expenses by category, with category and date filters and a pie chart                                                                                                      |
+| **Settings**       | Profile and preference toggles (UI only for now)                                                                                                                          |
 
 The API validates every request. When input is invalid it returns a `400` that lists the error for each field, and the create-product form shows those same messages under each input.
 
@@ -29,7 +29,7 @@ This repository uses npm workspaces:
 ├── docker-compose.yml   Postgres + API + client
 ├── shared/   @inventory/shared: Zod schemas and types used by server and client
 ├── server/   Express + Prisma REST API
-│   ├── prisma/          schema, migrations, seed script and seed data
+│   ├── prisma/          schema, migrations, seed script and sample-data generator
 │   └── src/
 │       ├── controllers/ request handlers
 │       ├── routes/      Express routers
@@ -102,37 +102,37 @@ npm run dev
 
 ## Scripts
 
-| Command                                   | Where     | What it does                                                         |
-| ----------------------------------------- | --------- | -------------------------------------------------------------------- |
-| `npm run dev`                             | root      | Starts the shared watcher, API and client together                   |
-| `npm install`                             | root      | Installs every workspace and builds `shared/`                        |
-| `npm run build:shared`                    | root      | Rebuilds the shared schemas after you edit `shared/src`              |
-| `npm run lint` / `npm run lint:fix`       | root      | ESLint across client, server and shared                              |
-| `npm run format` / `npm run format:check` | root      | Prettier                                                             |
-| `npm run typecheck`                       | root      | Type-checks server and client                                        |
-| `npm run dev`                             | `server/` | Builds, then runs the API with nodemon and ts-node                   |
-| `npm run build` / `npm start`             | `server/` | Compiles to `dist/` / runs the compiled API                          |
-| `npm run seed`                            | `server/` | Clears the database and loads the sample data from `prisma/seedData` |
-| `npm run dev`                             | `client/` | Next.js dev server                                                   |
-| `npm run build` / `npm start`             | `client/` | Production build / serve it                                          |
+| Command                                   | Where     | What it does                                                                    |
+| ----------------------------------------- | --------- | ------------------------------------------------------------------------------- |
+| `npm run dev`                             | root      | Starts the shared watcher, API and client together                              |
+| `npm install`                             | root      | Installs every workspace and builds `shared/`                                   |
+| `npm run build:shared`                    | root      | Rebuilds the shared schemas after you edit `shared/src`                         |
+| `npm run lint` / `npm run lint:fix`       | root      | ESLint across client, server and shared                                         |
+| `npm run format` / `npm run format:check` | root      | Prettier                                                                        |
+| `npm run typecheck`                       | root      | Type-checks server and client                                                   |
+| `npm run dev`                             | `server/` | Builds, then runs the API with nodemon and ts-node                              |
+| `npm run build` / `npm start`             | `server/` | Compiles to `dist/` / runs the compiled API                                     |
+| `npm run seed`                            | `server/` | Clears the database and loads two years of generated sample history (see below) |
+| `npm run dev`                             | `client/` | Next.js dev server                                                              |
+| `npm run build` / `npm start`             | `client/` | Production build / serve it                                                     |
 
 ## API
 
 Base URL: `http://localhost:8000`
 
-| Method | Path                             | Description                                                                      |
-| ------ | -------------------------------- | -------------------------------------------------------------------------------- |
-| `GET`  | `/health`                        | Liveness check; also confirms the database is reachable                          |
-| `GET`  | `/dashboard`                     | Popular products, and sales, purchase and expense summaries                      |
-| `GET`  | `/products`                      | List products: paginated, sortable, with case-insensitive name search            |
-| `POST` | `/products`                      | Create a product                                                                 |
-| `GET`  | `/products/:productId`           | One product                                                                      |
-| `GET`  | `/products/:productId/movements` | Stock history, newest first (`page`, `pageSize`)                                 |
-| `POST` | `/sales`                         | Record a sale: stock goes down                                                   |
-| `POST` | `/purchases`                     | Record a purchase: stock goes up                                                 |
-| `POST` | `/stock-adjustments`             | Manual correction with a reason (count correction, return, damaged, lost, other) |
-| `GET`  | `/users`                         | List users                                                                       |
-| `GET`  | `/expenses`                      | Expenses by category                                                             |
+| Method | Path                             | Description                                                                               |
+| ------ | -------------------------------- | ----------------------------------------------------------------------------------------- |
+| `GET`  | `/health`                        | Liveness check; also confirms the database is reachable                                   |
+| `GET`  | `/dashboard`                     | Computed KPIs, charts and popular products (`range`: `7d`, `30d` (default), `90d`, `12m`) |
+| `GET`  | `/products`                      | List products: paginated, sortable, with case-insensitive name search                     |
+| `POST` | `/products`                      | Create a product                                                                          |
+| `GET`  | `/products/:productId`           | One product                                                                               |
+| `GET`  | `/products/:productId/movements` | Stock history, newest first (`page`, `pageSize`)                                          |
+| `POST` | `/sales`                         | Record a sale: stock goes down                                                            |
+| `POST` | `/purchases`                     | Record a purchase: stock goes up                                                          |
+| `POST` | `/stock-adjustments`             | Manual correction with a reason (count correction, return, damaged, lost, other)          |
+| `GET`  | `/users`                         | List users                                                                                |
+| `GET`  | `/expenses`                      | All expenses, newest first                                                                |
 
 ### List products
 
@@ -189,6 +189,18 @@ Content-Type: application/json
 - Each request runs in one database transaction: the stock update, the sale or purchase record and the movement record are written together or not at all.
 - Stock can't go below zero. Decreases use a conditional update (`WHERE stockQuantity >= quantity`), so concurrent sales are serialised by Postgres row locks, and a `CHECK` constraint backs this up. Requests that would oversell get `409` with the available quantity.
 
+### Dashboard
+
+`GET /dashboard?range=30d` computes everything from the sales, purchases and expenses tables with SQL aggregations; nothing is pre-calculated.
+
+- **Period:** from the start of the first day (or month, for `12m`) up to now. Every figure is compared with the equally long period just before it, so a half-finished day is never measured against a whole one. `changePercent` is `null` when the previous period was zero.
+- **Charts:** one point per day (`7d`, `30d`), week (`90d`) or month (`12m`), with empty buckets filled in as zero (`generate_series`).
+- **Popular products:** the top 10 by units sold in the period.
+
+### Sample data
+
+`npm run seed` keeps the product catalogue and users from `prisma/seedData`, then simulates two years of trading up to today (`prisma/sampleData.ts`): weekday and weekend sales with a few best sellers, restocking purchases when stock runs low, and monthly salaries, office and professional costs. Every sale and purchase gets its stock movement, so product histories and stock levels agree. The random generator has a fixed seed, so the data has the same shape on every run; only the dates follow the current day.
+
 ### Errors
 
 Every error response is JSON with a `message`, plus `details` when there is more to say:
@@ -209,7 +221,7 @@ Every error response is JSON with a `message`, plus `details` when there is more
 
 ## Known limitations
 
-- Dashboard figures come from pre-seeded summary tables, not from computed transactions.
+- There is no reorder level per product yet, so the dashboard counts only out-of-stock products, not low-stock ones.
 - The header search, notification badge and Settings page are placeholders.
 
 These and the rest of the planned work are tracked in [ROADMAP.md](ROADMAP.md).

@@ -1,26 +1,8 @@
-import { prisma } from "../lib/prisma";
+import type { DashboardQuery } from "@inventory/shared";
 import { asyncHandler } from "../lib/asyncHandler";
+import { getDashboardMetrics as computeMetrics } from "../services/dashboardService";
 
-export const getDashboardMetrics = asyncHandler(async (_req, res) => {
-  const [
-    popularProducts,
-    salesSummary,
-    purchaseSummary,
-    expenseSummary,
-    expenseByCategorySummary,
-  ] = await Promise.all([
-    prisma.products.findMany({ take: 15, orderBy: { stockQuantity: "desc" } }),
-    prisma.salesSummary.findMany({ take: 5, orderBy: { date: "desc" } }),
-    prisma.purchaseSummary.findMany({ take: 15, orderBy: { date: "desc" } }),
-    prisma.expenseSummary.findMany({ take: 5, orderBy: { date: "desc" } }),
-    prisma.expenseByCategory.findMany({ take: 5, orderBy: { date: "desc" } }),
-  ]);
-
-  res.json({
-    popularProducts,
-    salesSummary,
-    purchaseSummary,
-    expenseSummary,
-    expenseByCategorySummary,
-  });
+export const getDashboardMetrics = asyncHandler(async (req, res) => {
+  const { range } = req.query as unknown as DashboardQuery;
+  res.json(await computeMetrics(range));
 });
