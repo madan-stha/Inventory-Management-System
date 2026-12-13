@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   NewProduct,
   useCreateProductMutation,
@@ -83,8 +84,9 @@ const Products = () => {
           <div className="">Loading</div>
         ) : (
           products?.map((product) => (
-            <div
-              className="border shadow rounded-md p-4 max-w-full w-full mx-auto"
+            <Link
+              href={`/products/${encodeURIComponent(product.productId)}`}
+              className="block border shadow rounded-md p-4 max-w-full w-full mx-auto hover:shadow-md hover:border-blue-300 transition-shadow"
               key={product.productId}
             >
               <div className="flex flex-col items-center">
@@ -102,7 +104,7 @@ const Products = () => {
                   </div>
                 )}
               </div>
-            </div>
+            </Link>
           ))
         )}
         {products.length === 0 && (

@@ -58,7 +58,9 @@ async function main() {
   }
 
   // Delete children before parents (reverse of insert order) so foreign keys
-  // such as Sales.productId -> Products don't block the delete.
+  // such as Sales.productId -> Products don't block the delete. Stock
+  // movements have no seed file but reference products, sales and purchases.
+  await prisma.stockMovements.deleteMany({});
   await deleteAllData([...orderedFileNames].reverse());
 
   for (const fileName of orderedFileNames) {

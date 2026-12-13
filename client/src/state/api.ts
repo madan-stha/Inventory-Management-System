@@ -2,7 +2,12 @@ import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import type {
   CreateProductInput,
   Paginated,
+  PaginationQueryInput,
   ProductQueryInput,
+  RecordPurchaseInput,
+  RecordSaleInput,
+  StockAdjustmentInput,
+  StockMovement,
 } from "@inventory/shared";
 
 export interface Product {
@@ -56,10 +61,35 @@ export interface User {
   email: string;
 }
 
+export interface StockChangeResult {
+  product: Product;
+  movement: StockMovement;
+}
+
+// A stock change affects the product, its history, product lists and the
+// dashboard (popular products are ranked by stock), so refresh all of them.
+const stockChangeTags = (
+  result: StockChangeResult | undefined,
+  _error: unknown,
+  arg: { productId: string }
+) => [
+  { type: "Product" as const, id: arg.productId },
+  { type: "Movements" as const, id: arg.productId },
+  "Products" as const,
+  "DashboardMetrics" as const,
+];
+
 export const api = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL }),
   reducerPath: "api",
-  tagTypes: ["DashboardMetrics", "Products", "Users", "Expenses"],
+  tagTypes: [
+    "DashboardMetrics",
+    "Products",
+    "Product",
+    "Movements",
+    "Users",
+    "Expenses",
+  ],
   endpoints: (build) => ({
     getDashboardMetrics: build.query<DashboardMetrics, void>({
       query: () => "/dashboard",
@@ -85,6 +115,36 @@ export const api = createApi({
       }),
       invalidatesTags: ["Products"],
     }),
+    getProduct: build.query<Product, string>({
+      query: (productId) => `/products/${encodeURIComponent(productId)}`,
+      providesTags: (_result, _error, productId) => [
+        { type: "Product", id: productId },
+      ],
+    }),
+    getProductMovements: build.query<
+      Paginated<StockMovement>,
+      { productId: string } & PaginationQueryInput
+    >({
+      query: ({ productId, ...params }) => ({
+        url: `/products/${encodeURIComponent(productId)}/movements`,
+        params,
+      }),
+      providesTags: (_result, _error, { productId }) => [
+        { type: "Movements", id: productId },
+      ],
+    }),
+    recordSale: build.mutation<StockChangeResult, RecordSaleInput>({
+      query: (body) => ({ url: "/sales", method: "POST", body }),
+      invalidatesTags: stockChangeTags,
+    }),
+    recordPurchase: build.mutation<StockChangeResult, RecordPurchaseInput>({
+      query: (body) => ({ url: "/purchases", method: "POST", body }),
+      invalidatesTags: stockChangeTags,
+    }),
+    adjustStock: build.mutation<StockChangeResult, StockAdjustmentInput>({
+      query: (body) => ({ url: "/stock-adjustments", method: "POST", body }),
+      invalidatesTags: stockChangeTags,
+    }),
     getUsers: build.query<User[], void>({
       query: () => "/users",
       providesTags: ["Users"],
@@ -100,6 +160,11 @@ export const {
   useGetDashboardMetricsQuery,
   useGetProductsQuery,
   useCreateProductMutation,
+  useGetProductQuery,
+  useGetProductMovementsQuery,
+  useRecordSaleMutation,
+  useRecordPurchaseMutation,
+  useAdjustStockMutation,
   useGetUsersQuery,
   useGetExpenseByCategoryQuery,
 } = api;

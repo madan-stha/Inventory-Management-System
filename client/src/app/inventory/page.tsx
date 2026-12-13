@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import {
   DataGrid,
   GridColDef,
@@ -18,7 +19,20 @@ const currency = new Intl.NumberFormat("en-US", {
 
 const columns: GridColDef<Product>[] = [
   { field: "productId", headerName: "ID", width: 320, sortable: false },
-  { field: "name", headerName: "Product Name", flex: 1, minWidth: 200 },
+  {
+    field: "name",
+    headerName: "Product Name",
+    flex: 1,
+    minWidth: 200,
+    renderCell: ({ row }) => (
+      <Link
+        href={`/products/${encodeURIComponent(row.productId)}`}
+        className="text-blue-600 hover:underline"
+      >
+        {row.name}
+      </Link>
+    ),
+  },
   {
     field: "price",
     headerName: "Price",

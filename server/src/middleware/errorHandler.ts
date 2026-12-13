@@ -37,6 +37,8 @@ const toHttp = (err: unknown): { status: number; body: ErrorBody } => {
         };
       case "P2025":
         return { status: 404, body: { message: "Record not found" } };
+      case "P2020":
+        return { status: 400, body: { message: "A value is out of range" } };
       case "P2003":
         return {
           status: 400,

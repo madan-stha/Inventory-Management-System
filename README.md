@@ -8,14 +8,15 @@ A full-stack inventory dashboard for tracking products, stock levels, sales, pur
 
 ## Features
 
-| Page          | What it shows                                                                 |
-| ------------- | ----------------------------------------------------------------------------- |
-| **Dashboard** | Popular products, sales and purchase summaries, expense breakdown by category |
-| **Inventory** | Every product in a sortable, filterable data grid                             |
-| **Products**  | Product cards with search, and a form to create products                      |
-| **Users**     | User list in a data grid                                                      |
-| **Expenses**  | Expenses by category, with category and date filters and a pie chart          |
-| **Settings**  | Profile and preference toggles (UI only for now)                              |
+| Page               | What it shows                                                                   |
+| ------------------ | ------------------------------------------------------------------------------- |
+| **Dashboard**      | Popular products, sales and purchase summaries, expense breakdown by category   |
+| **Inventory**      | Every product in a sortable, filterable data grid                               |
+| **Products**       | Product cards with search and paging, and a form to create products             |
+| **Product detail** | Record sales, purchases and stock adjustments; full stock history (audit trail) |
+| **Users**          | User list in a data grid                                                        |
+| **Expenses**       | Expenses by category, with category and date filters and a pie chart            |
+| **Settings**       | Profile and preference toggles (UI only for now)                                |
 
 The API validates every request. When input is invalid it returns a `400` that lists the error for each field, and the create-product form shows those same messages under each input.
 
@@ -119,14 +120,19 @@ npm run dev
 
 Base URL: `http://localhost:8000`
 
-| Method | Path         | Description                                                           |
-| ------ | ------------ | --------------------------------------------------------------------- |
-| `GET`  | `/health`    | Liveness check; also confirms the database is reachable               |
-| `GET`  | `/dashboard` | Popular products, and sales, purchase and expense summaries           |
-| `GET`  | `/products`  | List products: paginated, sortable, with case-insensitive name search |
-| `POST` | `/products`  | Create a product                                                      |
-| `GET`  | `/users`     | List users                                                            |
-| `GET`  | `/expenses`  | Expenses by category                                                  |
+| Method | Path                             | Description                                                                      |
+| ------ | -------------------------------- | -------------------------------------------------------------------------------- |
+| `GET`  | `/health`                        | Liveness check; also confirms the database is reachable                          |
+| `GET`  | `/dashboard`                     | Popular products, and sales, purchase and expense summaries                      |
+| `GET`  | `/products`                      | List products: paginated, sortable, with case-insensitive name search            |
+| `POST` | `/products`                      | Create a product                                                                 |
+| `GET`  | `/products/:productId`           | One product                                                                      |
+| `GET`  | `/products/:productId/movements` | Stock history, newest first (`page`, `pageSize`)                                 |
+| `POST` | `/sales`                         | Record a sale: stock goes down                                                   |
+| `POST` | `/purchases`                     | Record a purchase: stock goes up                                                 |
+| `POST` | `/stock-adjustments`             | Manual correction with a reason (count correction, return, damaged, lost, other) |
+| `GET`  | `/users`                         | List users                                                                       |
+| `GET`  | `/expenses`                      | Expenses by category                                                             |
 
 ### List products
 
@@ -167,6 +173,22 @@ Content-Type: application/json
 
 Returns `201` with the created product.
 
+### Stock movements
+
+Every change to stock goes through `/sales`, `/purchases` or `/stock-adjustments` and is recorded in the `StockMovements` table (type, signed quantity, stock level afterwards, reason, note).
+
+```http
+POST /sales
+Content-Type: application/json
+
+{ "productId": "…", "quantity": 3, "unitPrice": 4.99, "note": "Walk-in customer" }
+```
+
+- `unitPrice` is optional and defaults to the product's current price. Purchases require `unitCost`.
+- Adjustments take `quantityChange` (positive or negative) and a `reason`; `OTHER` requires a `note`.
+- Each request runs in one database transaction: the stock update, the sale or purchase record and the movement record are written together or not at all.
+- Stock can't go below zero. Decreases use a conditional update (`WHERE stockQuantity >= quantity`), so concurrent sales are serialised by Postgres row locks, and a `CHECK` constraint backs this up. Requests that would oversell get `409` with the available quantity.
+
 ### Errors
 
 Every error response is JSON with a `message`, plus `details` when there is more to say:
@@ -182,7 +204,7 @@ Every error response is JSON with a `message`, plus `details` when there is more
 | ------ | ---------------------------------------------------------------------------------------- |
 | `400`  | Invalid body or query string, or malformed JSON                                          |
 | `404`  | Unknown route, or the record doesn't exist                                               |
-| `409`  | A record with that unique value (e.g. `productId`) already exists                        |
+| `409`  | Not enough stock, or a record with that unique value (e.g. `productId`) already exists   |
 | `500`  | Unexpected server error (the details are logged on the server, never sent to the client) |
 
 ## Known limitations

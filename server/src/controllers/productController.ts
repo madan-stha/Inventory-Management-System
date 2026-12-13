@@ -7,6 +7,7 @@ import type {
 } from "@inventory/shared";
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
+import { HttpError } from "../lib/httpError";
 
 // Request data below has already been checked by the validate() middleware.
 
@@ -45,6 +46,14 @@ export const getProducts = asyncHandler(async (req, res) => {
     totalPages: Math.max(1, Math.ceil(total / pageSize)),
   };
   res.json(body);
+});
+
+export const getProduct = asyncHandler(async (req, res) => {
+  const product = await prisma.products.findUnique({
+    where: { productId: String(req.params.productId) },
+  });
+  if (!product) throw new HttpError(404, "Product not found");
+  res.json(product);
 });
 
 export const createProduct = asyncHandler(async (req, res) => {
