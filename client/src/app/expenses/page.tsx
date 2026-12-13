@@ -1,9 +1,7 @@
 "use client";
 
-import {
-  ExpenseByCategorySummary,
-  useGetExpenseByCategoryQuery,
-} from "@/state/api";
+import type { Expense } from "@inventory/shared";
+import { useGetExpensesQuery } from "@/state/api";
 import { useMemo, useState } from "react";
 import Header from "@/app/(components)/Header";
 import {
@@ -25,6 +23,12 @@ type AggregratedData = {
   [category: string]: AggregratedDataItem;
 };
 
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+const formatCurrency = (value: number) => currency.format(value);
+
 const CATEGORY_COLORS = [
   "#2563eb",
   "#db2777",
@@ -40,11 +44,7 @@ const Expenses = () => {
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
 
-  const {
-    data: expenseData,
-    isError,
-    isLoading,
-  } = useGetExpenseByCategoryQuery();
+  const { data: expenseData, isError, isLoading } = useGetExpensesQuery();
   const expenses = useMemo(() => expenseData ?? [], [expenseData]);
 
   const parseDate = (dateString: string) => {
@@ -54,17 +54,17 @@ const Expenses = () => {
 
   const aggregatedData: AggregratedDataItem[] = useMemo(() => {
     const filtered: AggregratedData = expenses
-      .filter((data: ExpenseByCategorySummary) => {
+      .filter((data: Expense) => {
         const matchesCategory =
           selectedCategory === "All" || data.category === selectedCategory;
-        const dataDate = parseDate(data.date);
+        const dataDate = parseDate(data.timestamp);
+        // Either bound can be set on its own.
         const matchesDate =
-          !startDate ||
-          !endDate ||
-          (dataDate >= startDate && dataDate <= endDate);
+          (!startDate || dataDate >= startDate) &&
+          (!endDate || dataDate <= endDate);
         return matchesCategory && matchesDate;
       })
-      .reduce((acc: AggregratedData, data: ExpenseByCategorySummary) => {
+      .reduce((acc: AggregratedData, data: Expense) => {
         if (!acc[data.category]) {
           acc[data.category] = { name: data.category, amount: 0 };
         }
@@ -170,7 +170,7 @@ const Expenses = () => {
                 data={aggregatedData}
                 cx="50%"
                 cy="50%"
-                label
+                label={({ value }) => formatCurrency(Number(value))}
                 outerRadius={150}
                 fill="#8884d8"
                 dataKey="amount"
@@ -187,7 +187,7 @@ const Expenses = () => {
                   )
                 )}
               </Pie>
-              <Tooltip />
+              <Tooltip formatter={(value: number) => formatCurrency(value)} />
               <Legend />
             </PieChart>
           </ResponsiveContainer>

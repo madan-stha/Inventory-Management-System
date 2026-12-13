@@ -6,6 +6,7 @@ import {
   type FieldErrors,
 } from "@inventory/shared";
 import Header from "@/app/(components)/Header";
+import { readApiError } from "@/lib/apiError";
 
 type CreateProductModalProps = {
   isOpen: boolean;
@@ -30,18 +31,6 @@ const emptyForm: FormValues = {
 };
 
 const toNumber = (value: string) => (value.trim() === "" ? NaN : Number(value));
-
-// Pull the server's { message, details.fieldErrors } out of an RTK Query error.
-const readApiError = (
-  error: unknown
-): { message: string; fieldErrors: FieldErrors } => {
-  const data = (error as { data?: unknown })?.data as
-    { message?: string; details?: { fieldErrors?: FieldErrors } } | undefined;
-  return {
-    message: data?.message ?? "Could not create product. Please try again.",
-    fieldErrors: data?.details?.fieldErrors ?? {},
-  };
-};
 
 const CreateProductModal = ({
   isOpen,
@@ -90,7 +79,10 @@ const CreateProductModal = ({
       await onCreate(parsed.data);
       handleClose();
     } catch (error) {
-      const apiError = readApiError(error);
+      const apiError = readApiError(
+        error,
+        "Could not create product. Please try again."
+      );
       setFieldErrors(apiError.fieldErrors);
       setFormError(apiError.message);
     } finally {

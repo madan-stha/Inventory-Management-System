@@ -1,9 +1,9 @@
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 
-export const getExpensesByCategory = asyncHandler(async (_req, res) => {
-  const expenses = await prisma.expenseByCategory.findMany({
-    orderBy: { date: "desc" },
+export const getExpenses = asyncHandler(async (_req, res) => {
+  const expenses = await prisma.expenses.findMany({
+    orderBy: { timestamp: "desc" },
   });
   res.json(expenses);
 });

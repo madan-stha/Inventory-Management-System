@@ -1,103 +1,94 @@
 generator client {
-    provider = "prisma-client-js"
+  provider = "prisma-client-js"
 }
 
 datasource db {
-    provider = "postgresql"
-    url      = env("DATABASE_URL")
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
 }
 
 // Money is stored as DECIMAL(12,2): exact to the cent, up to 9,999,999,999.99.
 
 model Users {
-    userId String @id
-    name   String
-    email  String
+  userId String @id
+  name   String
+  email  String
 }
 
 model Products {
-    productId     String      @id
-    name          String
-    price         Decimal     @db.Decimal(12, 2)
-    rating        Float?
-    stockQuantity Int
-    sales         Sales[]
-    purchases     Purchases[]
+  productId     String           @id
+  name          String
+  price         Decimal          @db.Decimal(12, 2)
+  rating        Float?
+  stockQuantity Int // never negative: enforced by a CHECK constraint in the migration
+  sales         Sales[]
+  purchases     Purchases[]
+  movements     StockMovements[]
 
-    @@index([name])
+  @@index([name])
 }
 
 model Sales {
-    saleId      String   @id
-    productId   String
-    timestamp   DateTime
-    quantity    Int
-    unitPrice   Decimal  @db.Decimal(12, 2)
-    totalAmount Decimal  @db.Decimal(12, 2)
-    product     Products @relation(fields: [productId], references: [productId])
+  saleId      String          @id
+  productId   String
+  timestamp   DateTime
+  quantity    Int
+  unitPrice   Decimal         @db.Decimal(12, 2)
+  totalAmount Decimal         @db.Decimal(12, 2)
+  product     Products        @relation(fields: [productId], references: [productId])
+  movement    StockMovements?
 
-    @@index([productId])
-    @@index([timestamp])
+  @@index([productId])
+  @@index([timestamp])
 }
 
 model Purchases {
-    purchaseId String   @id
-    productId  String
-    timestamp  DateTime
-    quantity   Int
-    unitCost   Decimal  @db.Decimal(12, 2)
-    totalCost  Decimal  @db.Decimal(12, 2)
-    product    Products @relation(fields: [productId], references: [productId])
+  purchaseId String          @id
+  productId  String
+  timestamp  DateTime
+  quantity   Int
+  unitCost   Decimal         @db.Decimal(12, 2)
+  totalCost  Decimal         @db.Decimal(12, 2)
+  product    Products        @relation(fields: [productId], references: [productId])
+  movement   StockMovements?
 
-    @@index([productId])
-    @@index([timestamp])
+  @@index([productId])
+  @@index([timestamp])
+}
+
+enum MovementType {
+  SALE
+  PURCHASE
+  ADJUSTMENT
+}
+
+// Audit trail: one row per change to a product's stock level.
+model StockMovements {
+  movementId     String       @id @default(uuid())
+  productId      String
+  type           MovementType
+  quantityChange Int // signed: negative for sales and stock removed
+  stockAfter     Int
+  reason         String? // adjustments only, e.g. COUNT_CORRECTION
+  note           String?
+  performedBy    String? // user id, once authentication exists
+  saleId         String?      @unique
+  purchaseId     String?      @unique
+  createdAt      DateTime     @default(now())
+  product        Products     @relation(fields: [productId], references: [productId])
+  sale           Sales?       @relation(fields: [saleId], references: [saleId])
+  purchase       Purchases?   @relation(fields: [purchaseId], references: [purchaseId])
+
+  @@index([productId, createdAt])
+  @@index([createdAt])
 }
 
 model Expenses {
-    expenseId String   @id
-    category  String
-    amount    Decimal  @db.Decimal(12, 2)
-    timestamp DateTime
+  expenseId String   @id
+  category  String
+  amount    Decimal  @db.Decimal(12, 2)
+  timestamp DateTime
 
-    @@index([timestamp])
-    @@index([category])
-}
-
-model SalesSummary {
-    salesSummaryId   String   @id
-    totalValue       Decimal  @db.Decimal(12, 2)
-    changePercentage Float?
-    date             DateTime
-
-    @@index([date])
-}
-
-model PurchaseSummary {
-    purchaseSummaryId String   @id
-    totalPurchased    Decimal  @db.Decimal(12, 2)
-    changePercentage  Float?
-    date              DateTime
-
-    @@index([date])
-}
-
-model ExpenseSummary {
-    expenseSummaryId  String              @id
-    totalExpenses     Decimal             @db.Decimal(12, 2)
-    date              DateTime
-    expenseByCategory ExpenseByCategory[]
-
-    @@index([date])
-}
-
-model ExpenseByCategory {
-    expenseByCategoryId String         @id
-    expenseSummaryId    String
-    category            String
-    amount              Decimal        @db.Decimal(12, 2)
-    date                DateTime
-    expenseSummary      ExpenseSummary @relation(fields: [expenseSummaryId], references: [expenseSummaryId])
-
-    @@index([expenseSummaryId])
-    @@index([date])
+  @@index([timestamp])
+  @@index([category])
 }

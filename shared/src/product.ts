@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paginationQuerySchema } from "./pagination";
 
 export const createProductSchema = z.object({
   // Optional: the server generates one when omitted.
@@ -34,24 +35,12 @@ export const productSortFields = [
 
 export type ProductSortField = (typeof productSortFields)[number];
 
-export const productQuerySchema = z.object({
+export const productQuerySchema = paginationQuerySchema.extend({
   search: z
     .string({ error: "search must be a single string" })
     .trim()
     .max(100, "search must be 100 characters or fewer")
     .optional(),
-  // Query-string values arrive as strings, so coerce to numbers.
-  page: z.coerce
-    .number({ error: "page must be a number" })
-    .int("page must be a whole number")
-    .min(1, "page must be 1 or more")
-    .default(1),
-  pageSize: z.coerce
-    .number({ error: "pageSize must be a number" })
-    .int("pageSize must be a whole number")
-    .min(1, "pageSize must be between 1 and 100")
-    .max(100, "pageSize must be between 1 and 100")
-    .default(20),
   sortBy: z
     .enum(productSortFields, {
       error: `sortBy must be one of: ${productSortFields.join(", ")}`,
