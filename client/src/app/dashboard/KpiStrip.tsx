@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 import type { DashboardMetrics } from "@inventory/shared";
 import {
-  ChangeBadge,
   formatCompactCurrency,
   formatCurrency,
   formatWholeCurrency,
-} from "./format";
+} from "@/lib/currency";
+import { ChangeBadge } from "./format";
 import Sparkline from "./Sparkline";
 
 type KpiProps = {

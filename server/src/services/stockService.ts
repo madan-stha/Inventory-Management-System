@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import type {
+  MovementQuery,
   RecordPurchaseInput,
   RecordSaleInput,
   StockAdjustmentInput,
@@ -185,8 +186,7 @@ export async function adjustStock(input: StockAdjustmentInput) {
 
 export async function listMovements(
   productId: string,
-  page: number,
-  pageSize: number
+  { page, pageSize, type }: MovementQuery
 ) {
   const product = await prisma.products.findUnique({
     where: { productId },
@@ -194,7 +194,7 @@ export async function listMovements(
   });
   if (!product) throw new HttpError(404, "Product not found");
 
-  const where = { productId };
+  const where = { productId, type };
   const [rows, total] = await prisma.$transaction([
     prisma.stockMovements.findMany({
       where,

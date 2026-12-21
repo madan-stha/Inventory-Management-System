@@ -1,5 +1,5 @@
 import type {
-  PaginationQuery,
+  MovementQuery,
   RecordPurchaseInput,
   RecordSaleInput,
   StockAdjustmentInput,
@@ -27,6 +27,6 @@ export const createAdjustment = asyncHandler(async (req, res) => {
 });
 
 export const getProductMovements = asyncHandler(async (req, res) => {
-  const { page, pageSize } = req.query as unknown as PaginationQuery;
-  res.json(await listMovements(String(req.params.productId), page, pageSize));
+  const query = req.query as unknown as MovementQuery;
+  res.json(await listMovements(String(req.params.productId), query));
 });

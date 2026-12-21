@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paginationQuerySchema } from "./pagination";
 
 const MAX_QUANTITY = 1_000_000;
 const MAX_MONEY = 1_000_000;
@@ -102,6 +103,16 @@ export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
 
 export const movementTypes = ["SALE", "PURCHASE", "ADJUSTMENT"] as const;
 export type MovementType = (typeof movementTypes)[number];
+
+export const movementQuerySchema = paginationQuerySchema.extend({
+  type: z
+    .enum(movementTypes, {
+      error: `type must be one of: ${movementTypes.join(", ")}`,
+    })
+    .optional(),
+});
+export type MovementQuery = z.infer<typeof movementQuerySchema>;
+export type MovementQueryInput = z.input<typeof movementQuerySchema>;
 
 /** A stock movement as the API returns it. */
 export interface StockMovement {

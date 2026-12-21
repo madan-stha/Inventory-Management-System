@@ -4,8 +4,8 @@ import type {
   DashboardMetrics,
   DashboardRange,
   Expense,
+  MovementQueryInput,
   Paginated,
-  PaginationQueryInput,
   Product,
   ProductQueryInput,
   RecordPurchaseInput,
@@ -135,7 +135,7 @@ export const api = createApi({
     }),
     getProductMovements: build.query<
       Paginated<StockMovement>,
-      { productId: string } & PaginationQueryInput
+      { productId: string } & MovementQueryInput
     >({
       query: ({ productId, ...params }) => ({
         url: `/products/${encodeURIComponent(productId)}/movements`,

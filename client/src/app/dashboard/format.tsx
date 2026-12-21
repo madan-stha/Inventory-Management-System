@@ -1,31 +1,6 @@
 import type { BucketInterval } from "@inventory/shared";
 import { ArrowDown, ArrowUp } from "lucide-react";
 
-const currencyFormat = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
-const compactCurrencyFormat = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  notation: "compact",
-  maximumFractionDigits: 1,
-});
-
-const wholeCurrencyFormat = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-  maximumFractionDigits: 0,
-});
-
-export const formatCurrency = (value: number) => currencyFormat.format(value);
-export const formatCompactCurrency = (value: number) =>
-  compactCurrencyFormat.format(value);
-
-/** For headline figures, where cents are noise. */
-export const formatWholeCurrency = (value: number) =>
-  wholeCurrencyFormat.format(value);
-
 // Buckets are midnight UTC, so format in UTC to avoid showing the day before.
 const utc = { timeZone: "UTC" } as const;
 

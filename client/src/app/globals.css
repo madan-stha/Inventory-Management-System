@@ -11,3 +11,8 @@
     @apply outline outline-2 outline-offset-2 outline-brand;
   }
 }
+
+/* The page behind an open dialog shouldn't scroll. */
+html:has(dialog[open]) {
+  overflow: hidden;
+}

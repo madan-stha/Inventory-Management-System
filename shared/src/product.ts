@@ -165,6 +165,11 @@ export const productQuerySchema = paginationQuerySchema.extend({
     .trim()
     .max(60)
     .optional(),
+  supplierId: z
+    .string({ error: "supplierId must be a single string" })
+    .trim()
+    .max(100)
+    .optional(),
   status: z
     .enum(productStatuses, {
       error: `status must be one of: ${productStatuses.join(", ")}`,

@@ -1,28 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
-import { DataGrid, GridColDef, GridPaginationModel } from "@mui/x-data-grid";
 import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
-  Minus,
-  PackagePlus,
-  Pencil,
-  ShoppingCart,
-} from "lucide-react";
-import {
-  movementReasonLabels,
-  type MovementType,
-  type StockMovement,
-} from "@inventory/shared";
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
+import { Archive, ArchiveRestore } from "lucide-react";
+import Button, { buttonClass } from "@/app/(components)/Button";
+import Dialog, { DialogBody, DialogFooter } from "@/app/(components)/Dialog";
+import ErrorState from "@/app/(components)/ErrorState";
+import { FormError } from "@/app/(components)/Field";
 import Header from "@/app/(components)/Header";
 import ProductImage from "@/app/(components)/ProductImage";
 import Rating from "@/app/(components)/Rating";
-import StockBadge from "@/app/(components)/StockBadge";
+import Skeleton from "@/app/(components)/Skeleton";
+import StockBadge, { isLowStock } from "@/app/(components)/StockBadge";
+import StockMeter from "@/app/(components)/StockMeter";
 import { readApiError } from "@/lib/apiError";
+import { formatCurrency } from "@/lib/currency";
 import {
   useArchiveProductMutation,
   useGetProductMovementsQuery,
@@ -30,157 +28,119 @@ import {
   useRestoreProductMutation,
 } from "@/state/api";
 import ProductFormModal from "../ProductFormModal";
+import ProductActions from "./ProductActions";
+import StockHistory from "./StockHistory";
+import StockLevelCard from "./StockLevelCard";
 import StockMovementModal, { MovementMode } from "./StockMovementModal";
 
-const currency = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
-const dateTime = new Intl.DateTimeFormat("en-US", {
-  dateStyle: "medium",
-  timeStyle: "short",
-});
+const RECENT_DAYS = 30;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-const typeStyles: Record<MovementType, { label: string; className: string }> = {
-  SALE: { label: "Sale", className: "bg-blue-100 text-blue-800" },
-  PURCHASE: { label: "Purchase", className: "bg-green-100 text-green-800" },
-  ADJUSTMENT: { label: "Adjustment", className: "bg-amber-100 text-amber-800" },
-};
-
-const columns: GridColDef<StockMovement>[] = [
-  {
-    field: "createdAt",
-    headerName: "Date",
-    width: 180,
-    valueFormatter: (value: string) => dateTime.format(new Date(value)),
-  },
-  {
-    field: "type",
-    headerName: "Type",
-    width: 120,
-    renderCell: ({ value }) => {
-      const style = typeStyles[value as MovementType];
-      return (
-        <span
-          className={`px-2 py-0.5 rounded-full text-xs font-medium ${style.className}`}
-        >
-          {style.label}
-        </span>
-      );
-    },
-  },
-  {
-    field: "quantityChange",
-    headerName: "Change",
-    width: 100,
-    type: "number",
-    renderCell: ({ value }) => (
-      <span
-        className={
-          value > 0 ? "text-green-700 font-medium" : "text-red-700 font-medium"
-        }
-      >
-        {value > 0 ? `+${value.toLocaleString()}` : value.toLocaleString()}
-      </span>
-    ),
-  },
-  {
-    field: "stockAfter",
-    headerName: "Stock after",
-    width: 120,
-    type: "number",
-  },
-  {
-    field: "unitAmount",
-    headerName: "Unit price / cost",
-    width: 140,
-    type: "number",
-    valueFormatter: (value: number | null) =>
-      value == null ? "" : currency.format(value),
-  },
-  {
-    field: "totalAmount",
-    headerName: "Total",
-    width: 130,
-    type: "number",
-    valueFormatter: (value: number | null) =>
-      value == null ? "" : currency.format(value),
-  },
-  {
-    field: "reason",
-    headerName: "Details",
-    flex: 1,
-    minWidth: 200,
-    valueGetter: (_value, row) =>
-      [
-        row.reason ? (movementReasonLabels[row.reason] ?? row.reason) : null,
-        row.note,
-      ]
-        .filter(Boolean)
-        .join(" · "),
-  },
-];
+const Stat = ({
+  label,
+  value,
+  children,
+}: {
+  label: string;
+  value: ReactNode;
+  children?: ReactNode;
+}) => (
+  <div className="rounded-card border border-line bg-surface p-4">
+    <dt className="text-[13px] text-muted">{label}</dt>
+    <dd>
+      <p className="mt-1.5 font-display text-2xl font-semibold leading-tight md:text-3xl">
+        {value}
+      </p>
+      <div className="mt-1.5 text-xs text-muted">{children}</div>
+    </dd>
+  </div>
+);
 
 const ProductDetail = () => {
   const { productId } = useParams<{ productId: string }>();
-  const [modal, setModal] = useState<MovementMode | null>(null);
+  const router = useRouter();
+  const pathname = usePathname();
+  // The dashboard's Restock button links here with ?action=purchase.
+  const wantsPurchase = useSearchParams().get("action") === "purchase";
+  const [modal, setModal] = useState<MovementMode | null>(
+    wantsPurchase ? "purchase" : null
+  );
   const [isEditing, setIsEditing] = useState(false);
+  const [isArchiving, setIsArchiving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [now] = useState(() => Date.now());
   const [archiveProduct, archiveState] = useArchiveProductMutation();
   const [restoreProduct, restoreState] = useRestoreProductMutation();
-  const [paginationModel, setPaginationModel] = useState<GridPaginationModel>({
-    page: 0,
-    pageSize: 10,
-  });
 
   const {
     data: product,
-    isLoading,
     isError,
     error,
+    refetch,
   } = useGetProductQuery(productId);
-  const movements = useGetProductMovementsQuery({
+  // The latest 100 movements feed the chart and the figures. The history
+  // table below pages through all of them.
+  const { data: recent } = useGetProductMovementsQuery({
     productId,
-    page: paginationModel.page + 1,
-    pageSize: paginationModel.pageSize,
+    pageSize: 100,
   });
 
-  if (isLoading) return <div className="py-4">Loading...</div>;
-
-  if (isError || !product) {
-    const notFound = (error as { status?: number })?.status === 404;
+  if (isError && (error as { status?: number })?.status === 404) {
     return (
-      <div className="py-10 text-center">
-        <p className="text-red-500">
-          {notFound ? "This product doesn't exist." : "Failed to load product."}
+      <div className="py-16 text-center">
+        <p className="font-display text-2xl font-semibold">
+          This product doesn&apos;t exist
         </p>
-        <Link
-          href="/products"
-          className="mt-4 inline-block text-blue-600 hover:underline"
-        >
+        <Link href="/products" className={`${buttonClass()} mt-5`}>
           Back to products
         </Link>
       </div>
     );
   }
+  if (isError) {
+    return <ErrorState title="Couldn't load the product." onRetry={refetch} />;
+  }
+  if (!product) {
+    return (
+      <div className="flex flex-col gap-5">
+        <Skeleton className="h-40" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-64" />
+      </div>
+    );
+  }
 
-  const actionButton =
-    "flex items-center gap-2 px-3 py-2 rounded text-sm font-medium text-white disabled:opacity-50";
-  const secondaryButton =
-    "flex items-center gap-2 px-3 py-2 rounded text-sm font-medium border border-gray-300 bg-white text-gray-700 hover:bg-gray-50 disabled:opacity-50";
   const isArchived = Boolean(product.deletedAt);
+  const isLow = isLowStock(product);
+  const movements = recent?.items ?? [];
+  const hasAll = movements.length === (recent?.total ?? 0);
+
+  const recentStart = now - RECENT_DAYS * DAY_MS;
+  const recentSales = movements.filter(
+    ({ type, createdAt }) =>
+      type === "SALE" && Date.parse(createdAt) >= recentStart
+  );
+  const unitsSold = recentSales.reduce((sum, m) => sum - m.quantityChange, 0);
+  const revenue = recentSales.reduce((sum, m) => sum + (m.totalAmount ?? 0), 0);
+  // More than 100 movements in 30 days: the figures are a minimum.
+  const oldest = movements[movements.length - 1];
+  const isPartial =
+    !hasAll && oldest && Date.parse(oldest.createdAt) >= recentStart;
+  const lastCost = movements.find(
+    ({ type }) => type === "PURCHASE"
+  )?.unitAmount;
+
+  const closeMovement = () => {
+    setModal(null);
+    // Otherwise a reload would open the purchase form again.
+    if (wantsPurchase) router.replace(pathname, { scroll: false });
+  };
 
   const handleArchive = async () => {
-    if (
-      !window.confirm(
-        `Archive "${product.name}"? It will be hidden from lists and can't be sold or restocked. Its history is kept, and you can restore it at any time.`
-      )
-    ) {
-      return;
-    }
     setActionError(null);
     try {
       await archiveProduct(product.productId).unwrap();
+      setIsArchiving(false);
     } catch (err) {
       setActionError(readApiError(err).message);
     }
@@ -196,171 +156,117 @@ const ProductDetail = () => {
   };
 
   return (
-    <div className="flex flex-col gap-6 pb-8">
-      <Link
-        href="/products"
-        className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-700 w-fit"
-      >
-        <ArrowLeft className="w-4 h-4" /> Products
-      </Link>
-
+    <div className="flex flex-col gap-5 pb-20 md:pb-0">
       {isArchived && (
         <div
           role="status"
-          className="flex flex-wrap items-center justify-between gap-3 p-3 rounded-md border border-amber-200 bg-amber-50 text-sm text-amber-900"
+          className="flex flex-wrap items-center gap-3 rounded-card bg-warn-soft px-4 py-3"
         >
-          <span>
-            This product is archived. It&apos;s hidden from lists and can&apos;t
-            be sold or restocked. Its history is kept.
-          </span>
-          <button
-            type="button"
-            onClick={handleRestore}
-            disabled={restoreState.isLoading}
-            className={secondaryButton}
-          >
-            <ArchiveRestore className="w-4 h-4" />
+          <Archive className="h-[18px] w-[18px] text-warn" aria-hidden />
+          <p className="min-w-0 flex-1 basis-60">
+            <b className="font-semibold">This product is archived.</b> It&apos;s
+            hidden from lists and can&apos;t be sold or restocked. Its history
+            is kept.
+          </p>
+          <Button onClick={handleRestore} disabled={restoreState.isLoading}>
+            <ArchiveRestore className="h-4 w-4" aria-hidden />
             {restoreState.isLoading ? "Restoring..." : "Restore"}
-          </button>
+          </Button>
         </div>
       )}
-      {actionError && (
-        <div
-          role="alert"
-          className="p-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md"
-        >
-          {actionError}
-        </div>
-      )}
+      {actionError && !isArchiving && <FormError message={actionError} />}
 
       {/* SUMMARY */}
-      <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-4">
-        <div className="flex items-start gap-4">
-          <ProductImage
-            src={product.imageUrl}
-            alt={product.name}
-            className="w-20 h-20"
-          />
-          <div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Header name={product.name} />
-              <StockBadge {...product} />
-            </div>
-            <p className="mt-1 text-sm text-gray-500">
-              {[
-                product.sku,
-                product.category,
-                product.supplier && `Supplier: ${product.supplier.name}`,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </p>
+      <section className="flex flex-col gap-4 rounded-card border border-line bg-surface p-4 sm:flex-row sm:items-center sm:gap-5 md:p-5">
+        <ProductImage
+          src={product.imageUrl}
+          alt={product.name}
+          className="h-40 w-full !rounded-card sm:h-32 sm:w-32"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Header name={product.name} />
+            {!isArchived && <StockBadge {...product} />}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
+            <span className="font-mono text-[13px]">{product.sku}</span>
+            {product.category && <span>{product.category}</span>}
+            {product.supplier && (
+              <span>
+                Supplier:{" "}
+                <span className="font-semibold text-ink">
+                  {product.supplier.name}
+                </span>
+              </span>
+            )}
             {product.rating != null && (
-              <div className="mt-2 flex">
+              <span
+                className="flex"
+                role="img"
+                aria-label={`Rated ${product.rating} out of 5`}
+              >
                 <Rating rating={product.rating} />
-              </div>
+              </span>
             )}
           </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setModal("sale")}
-            disabled={isArchived || product.stockQuantity === 0}
-            title={product.stockQuantity === 0 ? "Out of stock" : undefined}
-            className={`${actionButton} bg-blue-500 hover:bg-blue-700`}
-          >
-            <ShoppingCart className="w-4 h-4" /> Record sale
-          </button>
-          <button
-            type="button"
-            onClick={() => setModal("purchase")}
-            disabled={isArchived}
-            className={`${actionButton} bg-green-600 hover:bg-green-800`}
-          >
-            <PackagePlus className="w-4 h-4" /> Record purchase
-          </button>
-          <button
-            type="button"
-            onClick={() => setModal("adjustment")}
-            disabled={isArchived}
-            className={`${actionButton} bg-gray-500 hover:bg-gray-700`}
-          >
-            <Minus className="w-4 h-4" /> Adjust stock
-          </button>
-          <button
-            type="button"
-            onClick={() => setIsEditing(true)}
-            disabled={isArchived}
-            className={secondaryButton}
-          >
-            <Pencil className="w-4 h-4" /> Edit
-          </button>
           {!isArchived && (
-            <button
-              type="button"
-              onClick={handleArchive}
-              disabled={archiveState.isLoading}
-              className={`${secondaryButton} hover:!bg-red-50 hover:!text-red-700`}
-            >
-              <Archive className="w-4 h-4" />
-              {archiveState.isLoading ? "Archiving..." : "Archive"}
-            </button>
+            <ProductActions
+              product={product}
+              onRecord={setModal}
+              onEdit={() => setIsEditing(true)}
+              onArchive={() => {
+                setActionError(null);
+                setIsArchiving(true);
+              }}
+            />
           )}
         </div>
-      </div>
+      </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {[
-          { label: "In stock", value: product.stockQuantity.toLocaleString() },
-          {
-            label: "Reorder level",
-            value: product.reorderLevel.toLocaleString(),
-          },
-          { label: "Price", value: currency.format(product.price) },
-          {
-            label: "Stock value",
-            value: currency.format(product.price * product.stockQuantity),
-          },
-        ].map((stat) => (
-          <div key={stat.label} className="bg-white shadow rounded-lg p-4">
-            <p className="text-sm text-gray-500">{stat.label}</p>
-            <p className="mt-1 text-2xl font-semibold text-gray-800">
-              {stat.value}
-            </p>
-          </div>
-        ))}
-      </div>
+      {/* FIGURES */}
+      <dl className="grid grid-cols-2 gap-3 md:gap-4 lg:grid-cols-4">
+        <Stat
+          label="In stock"
+          value={
+            <span className={isLow ? "text-warn" : undefined}>
+              {product.stockQuantity.toLocaleString()}
+            </span>
+          }
+        >
+          <StockMeter {...product} className="mb-2 mt-2.5" />
+          Reorder at {product.reorderLevel.toLocaleString()}
+        </Stat>
+        <Stat label="Price" value={formatCurrency(product.price)}>
+          {lastCost != null && `Last bought at ${formatCurrency(lastCost)}`}
+        </Stat>
+        <Stat
+          label="Stock value"
+          value={formatCurrency(product.price * product.stockQuantity)}
+        >
+          At the selling price
+        </Stat>
+        <Stat
+          label={`Sold, last ${RECENT_DAYS} days`}
+          value={
+            recent
+              ? `${unitsSold.toLocaleString()}${isPartial ? "+" : ""}`
+              : "–"
+          }
+        >
+          {recent &&
+            `${formatCurrency(revenue)}${isPartial ? "+" : ""} revenue`}
+        </Stat>
+      </dl>
 
-      {/* HISTORY */}
-      <div>
-        <h2 className="text-lg font-semibold text-gray-700 mb-3">
-          Stock history
-        </h2>
-        {movements.isError ? (
-          <p className="text-red-500">Failed to load stock history.</p>
-        ) : (
-          <DataGrid
-            rows={movements.data?.items ?? []}
-            columns={columns}
-            getRowId={(row) => row.movementId}
-            rowCount={movements.data?.total ?? 0}
-            loading={movements.isFetching}
-            paginationMode="server"
-            paginationModel={paginationModel}
-            onPaginationModelChange={setPaginationModel}
-            pageSizeOptions={[10, 25, 50]}
-            disableColumnSorting
-            disableColumnFilter
-            disableRowSelectionOnClick
-            autoHeight
-            localeText={{
-              noRowsLabel:
-                "No stock movements yet. Record a sale or purchase to start the history.",
-            }}
-          />
-        )}
-      </div>
+      {recent && recent.total > 0 && (
+        <StockLevelCard
+          product={product}
+          movements={movements}
+          hasAll={hasAll}
+          now={now}
+        />
+      )}
+      <StockHistory productId={productId} />
 
       {isEditing && (
         <ProductFormModal
@@ -368,13 +274,41 @@ const ProductDetail = () => {
           onClose={() => setIsEditing(false)}
         />
       )}
-      {modal && (
+      {modal && !isArchived && (
         <StockMovementModal
           key={modal}
           mode={modal}
           product={product}
-          onClose={() => setModal(null)}
+          onClose={closeMovement}
         />
+      )}
+      {isArchiving && (
+        <Dialog
+          title="Archive this product?"
+          onClose={() => setIsArchiving(false)}
+        >
+          <DialogBody>
+            <p>
+              <b className="font-semibold">{product.name}</b> will be hidden
+              from lists and can&apos;t be sold or restocked. Its history is
+              kept, and you can restore it at any time.
+            </p>
+            {actionError && <FormError message={actionError} />}
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setIsArchiving(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              onClick={handleArchive}
+              disabled={archiveState.isLoading}
+              data-autofocus
+            >
+              {archiveState.isLoading ? "Archiving..." : "Archive"}
+            </Button>
+          </DialogFooter>
+        </Dialog>
       )}
     </div>
   );

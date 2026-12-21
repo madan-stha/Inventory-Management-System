@@ -1,7 +1,8 @@
 import type { DashboardMetrics } from "@inventory/shared";
 import Card from "@/app/(components)/Card";
 import { cssColor, type ColorToken } from "@/theme/tokens";
-import { ChangeBadge, formatWholeCurrency } from "./format";
+import { formatWholeCurrency } from "@/lib/currency";
+import { ChangeBadge } from "./format";
 
 const series: ColorToken[] = ["brand", "sage", "pollen", "bloom", "slate"];
 

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { buttonClass } from "@/app/(components)/Button";
 import Card from "@/app/(components)/Card";
 import ErrorState from "@/app/(components)/ErrorState";
 import ProductImage from "@/app/(components)/ProductImage";
@@ -70,9 +71,9 @@ const NeedsReorderCard = () => {
                 </p>
               </div>
               <Link
-                href={`/products/${encodeURIComponent(product.productId)}`}
+                href={`/products/${encodeURIComponent(product.productId)}?action=purchase`}
                 aria-label={`Restock ${product.name}`}
-                className="flex h-9 items-center rounded-control border border-line px-3 text-[13px] font-semibold hover:bg-canvas"
+                className={buttonClass()}
               >
                 Restock
               </Link>

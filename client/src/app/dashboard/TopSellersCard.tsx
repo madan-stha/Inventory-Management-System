@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { DashboardMetrics } from "@inventory/shared";
 import Card from "@/app/(components)/Card";
 import ProductImage from "@/app/(components)/ProductImage";
-import { formatWholeCurrency } from "./format";
+import { formatWholeCurrency } from "@/lib/currency";
 
 const VISIBLE = 5;
 

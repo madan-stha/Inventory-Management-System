@@ -1,7 +1,7 @@
 import { Router } from "express";
 import {
   createProductSchema,
-  paginationQuerySchema,
+  movementQuerySchema,
   productQuerySchema,
   updateProductSchema,
 } from "@inventory/shared";
@@ -33,7 +33,7 @@ router.delete("/:productId", archiveProduct);
 router.post("/:productId/restore", restoreProduct);
 router.get(
   "/:productId/movements",
-  validate({ query: paginationQuerySchema }),
+  validate({ query: movementQuerySchema }),
   getProductMovements
 );
 

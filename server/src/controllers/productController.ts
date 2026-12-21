@@ -47,6 +47,7 @@ export const getProducts = asyncHandler(async (req, res) => {
   const {
     search,
     category,
+    supplierId,
     status,
     lowStock,
     page,
@@ -69,6 +70,7 @@ export const getProducts = asyncHandler(async (req, res) => {
       ],
     }),
     ...(category && { category: { equals: category, mode: "insensitive" } }),
+    ...(supplierId && { supplierId }),
     // Compares two columns of the same row.
     ...(lowStock && {
       stockQuantity: { lte: prisma.products.fields.reorderLevel },

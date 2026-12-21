@@ -20,6 +20,7 @@ import {
   PURGE,
   REGISTER,
 } from "redux-persist";
+import autoMergeLevel2 from "redux-persist/lib/stateReconciler/autoMergeLevel2";
 import { PersistGate } from "redux-persist/integration/react";
 import createWebStorage from "redux-persist/lib/storage/createWebStorage";
 
@@ -47,12 +48,17 @@ const persistConfig = {
   key: "root",
   storage,
   whitelist: ["global"],
+  // Merge inside "global" too, so settings added later keep their defaults.
+  stateReconciler: autoMergeLevel2,
 };
 const rootReducer = combineReducers({
   global: globalReducer,
   [api.reducerPath]: api.reducer,
 });
-const persistedReducer = persistReducer(persistConfig, rootReducer);
+const persistedReducer = persistReducer<ReturnType<typeof rootReducer>>(
+  persistConfig,
+  rootReducer
+);
 
 /* REDUX STORE */
 export const makeStore = () => {

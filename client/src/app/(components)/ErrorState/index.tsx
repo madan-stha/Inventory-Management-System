@@ -1,4 +1,5 @@
 import { CircleAlert, RefreshCw } from "lucide-react";
+import Button from "@/app/(components)/Button";
 
 type ErrorStateProps = {
   /** What failed, e.g. "Couldn't load the dashboard." */
@@ -18,14 +19,10 @@ const ErrorState = ({ title, onRetry }: ErrorStateProps) => (
         The server didn&apos;t answer. Check that it&apos;s running, then try
         again.
       </p>
-      <button
-        type="button"
-        onClick={onRetry}
-        className="mt-3 inline-flex h-9 items-center gap-2 rounded-control border border-line bg-surface px-3 font-semibold text-ink hover:bg-canvas"
-      >
+      <Button onClick={onRetry} className="mt-3">
         <RefreshCw className="h-3.5 w-3.5" aria-hidden />
         Retry
-      </button>
+      </Button>
     </div>
   </div>
 );

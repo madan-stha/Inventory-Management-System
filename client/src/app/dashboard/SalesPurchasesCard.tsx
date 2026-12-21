@@ -11,13 +11,11 @@ import {
 import Card from "@/app/(components)/Card";
 import { cssColor } from "@/theme/tokens";
 import {
-  ChangeBadge,
-  formatBucketLabel,
-  formatBucketTick,
   formatCompactCurrency,
   formatCurrency,
   formatWholeCurrency,
-} from "./format";
+} from "@/lib/currency";
+import { ChangeBadge, formatBucketLabel, formatBucketTick } from "./format";
 
 const tick = { fontSize: 12, fill: cssColor("faint") };
 const bestLabels = { day: "Best day", week: "Best week", month: "Best month" };
@@ -45,11 +43,11 @@ const SalesPurchasesCard = ({ data }: { data: DashboardMetrics }) => {
       aside={
         <ul className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-muted">
           <li className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-brand" aria-hidden />
+            <span className="h-2.5 w-2.5 rounded-sm bg-bloom" aria-hidden />
             Revenue {formatWholeCurrency(kpis.revenue.current)}
           </li>
           <li className="flex items-center gap-1.5">
-            <span className="h-2.5 w-2.5 rounded-sm bg-bloom" aria-hidden />
+            <span className="h-2.5 w-2.5 rounded-sm bg-brand" aria-hidden />
             Purchases {formatWholeCurrency(kpis.purchases.current)}
             <ChangeBadge change={kpis.purchases.changePercent} invert />
           </li>
@@ -113,14 +111,14 @@ const SalesPurchasesCard = ({ data }: { data: DashboardMetrics }) => {
               <Bar
                 dataKey="revenue"
                 name="Revenue"
-                fill={cssColor("brand")}
+                fill={cssColor("bloom")}
                 radius={[2, 2, 0, 0]}
                 maxBarSize={24}
               />
               <Bar
                 dataKey="purchases"
                 name="Purchases"
-                fill={cssColor("bloom")}
+                fill={cssColor("brand")}
                 radius={[2, 2, 0, 0]}
                 maxBarSize={24}
               />

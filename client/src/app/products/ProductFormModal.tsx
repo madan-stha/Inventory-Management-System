@@ -8,7 +8,10 @@ import {
   type FieldErrors,
   type Product,
 } from "@inventory/shared";
-import Header from "@/app/(components)/Header";
+import Button from "@/app/(components)/Button";
+import Dialog, { DialogBody, DialogFooter } from "@/app/(components)/Dialog";
+import Field, { controlProps, FormError } from "@/app/(components)/Field";
+import ProductImage from "@/app/(components)/ProductImage";
 import {
   useCreateProductMutation,
   useGetCategoriesQuery,
@@ -37,6 +40,9 @@ type FormValues = {
   rating: string;
   imageUrl: string;
 };
+
+const legendClass =
+  "float-left mb-3 w-full text-[13px] font-semibold text-muted [&+*]:clear-both";
 
 const toNumber = (value: string) => (value.trim() === "" ? NaN : Number(value));
 const blankToNull = (value: string) => (value.trim() === "" ? null : value);
@@ -146,194 +152,178 @@ const ProductFormModal = ({
     }
   };
 
-  const labelClass = "block text-sm font-medium text-gray-700";
-  const fieldError = (field: keyof FormValues) =>
-    fieldErrors[field] ? (
-      <p id={`${field}-error`} className="mt-1 text-sm text-red-600">
-        {fieldErrors[field][0]}
-      </p>
-    ) : null;
-  const fieldProps = (field: keyof FormValues) => ({
-    id: field,
-    name: field,
-    value: values[field],
+  const field = (name: keyof FormValues, hint?: string) => ({
+    ...controlProps(name, fieldErrors[name]?.[0], hint),
+    name,
+    value: values[name],
     onChange: handleChange,
-    className: `block w-full p-2 border-2 rounded-md ${
-      fieldErrors[field] ? "border-red-500" : "border-gray-300"
-    }`,
-    "aria-invalid": Boolean(fieldErrors[field]),
-    "aria-describedby": fieldErrors[field] ? `${field}-error` : undefined,
   });
+  const error = (name: keyof FormValues) => fieldErrors[name]?.[0];
+  const skuHint = isEdit ? undefined : "Leave blank to generate one";
+  const rootError = formError ?? fieldErrors._root?.[0];
 
   return (
-    <div
-      className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="product-form-title"
+    <Dialog
+      title={isEdit ? "Edit product" : "New product"}
+      variant="sheet"
+      onClose={onClose}
     >
-      <div className="relative my-10 mx-auto p-5 border w-full max-w-lg shadow-lg rounded-md bg-white">
-        <div id="product-form-title">
-          <Header name={isEdit ? "Edit product" : "Create new product"} />
-        </div>
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3" noValidate>
-          {(formError || fieldErrors._root) && (
-            <div
-              role="alert"
-              className="p-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md"
-            >
-              {formError ?? fieldErrors._root?.[0]}
-            </div>
-          )}
+      <form
+        onSubmit={handleSubmit}
+        className="flex min-h-0 flex-1 flex-col"
+        noValidate
+      >
+        <DialogBody>
+          {rootError && <FormError message={rootError} />}
 
-          <div>
-            <label htmlFor="name" className={labelClass}>
-              Name
-            </label>
-            <input type="text" autoFocus {...fieldProps("name")} />
-            {fieldError("name")}
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="sku" className={labelClass}>
-                SKU
-              </label>
-              <input
-                type="text"
-                placeholder={isEdit ? undefined : "Leave blank to generate"}
-                {...fieldProps("sku")}
-              />
-              {fieldError("sku")}
+          <fieldset className="space-y-4">
+            <legend className={legendClass}>Basics</legend>
+            <Field id="name" label="Name" error={error("name")}>
+              <input type="text" data-autofocus {...field("name")} />
+            </Field>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id="sku" label="SKU" hint={skuHint} error={error("sku")}>
+                <input type="text" {...field("sku", skuHint)} />
+              </Field>
+              <Field
+                id="category"
+                label="Category (optional)"
+                error={error("category")}
+              >
+                <input
+                  type="text"
+                  list="category-options"
+                  {...field("category")}
+                />
+                <datalist id="category-options">
+                  {categories.map((category) => (
+                    <option key={category} value={category} />
+                  ))}
+                </datalist>
+              </Field>
             </div>
-            <div>
-              <label htmlFor="price" className={labelClass}>
-                Price
-              </label>
-              <input
-                type="number"
-                step="0.01"
-                min="0"
-                inputMode="decimal"
-                {...fieldProps("price")}
-              />
-              {fieldError("price")}
-            </div>
+          </fieldset>
 
-            {!isEdit && (
-              <div>
-                <label htmlFor="stockQuantity" className={labelClass}>
-                  Opening stock
-                </label>
+          <fieldset className="space-y-4 border-t border-line pt-4">
+            <legend className={legendClass}>Price and stock</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field id="price" label="Price ($)" error={error("price")}>
+                <input
+                  type="number"
+                  step="0.01"
+                  min="0"
+                  inputMode="decimal"
+                  {...field("price")}
+                />
+              </Field>
+              {!isEdit && (
+                <Field
+                  id="stockQuantity"
+                  label="Opening stock"
+                  error={error("stockQuantity")}
+                >
+                  <input
+                    type="number"
+                    step="1"
+                    min="0"
+                    inputMode="numeric"
+                    {...field("stockQuantity")}
+                  />
+                </Field>
+              )}
+              <Field
+                id="reorderLevel"
+                label="Reorder level"
+                error={error("reorderLevel")}
+              >
                 <input
                   type="number"
                   step="1"
                   min="0"
                   inputMode="numeric"
-                  {...fieldProps("stockQuantity")}
+                  {...field("reorderLevel")}
                 />
-                {fieldError("stockQuantity")}
-              </div>
+              </Field>
+            </div>
+            {isEdit && (
+              <p className="text-xs text-muted">
+                To change the stock, record a sale, purchase or adjustment on
+                the product page. That keeps the history complete.
+              </p>
             )}
-            <div>
-              <label htmlFor="reorderLevel" className={labelClass}>
-                Reorder level
-              </label>
-              <input
-                type="number"
-                step="1"
-                min="0"
-                inputMode="numeric"
-                {...fieldProps("reorderLevel")}
+          </fieldset>
+
+          <fieldset className="space-y-4 border-t border-line pt-4">
+            <legend className={legendClass}>Supplier and details</legend>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field
+                id="supplierId"
+                label="Supplier (optional)"
+                error={error("supplierId")}
+              >
+                <select {...field("supplierId")}>
+                  <option value="">No supplier</option>
+                  {suppliers.map((supplier) => (
+                    <option
+                      key={supplier.supplierId}
+                      value={supplier.supplierId}
+                    >
+                      {supplier.name}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+              <Field
+                id="rating"
+                label="Rating, 0 to 5 (optional)"
+                error={error("rating")}
+              >
+                <input
+                  type="number"
+                  step="0.1"
+                  min="0"
+                  max="5"
+                  inputMode="decimal"
+                  {...field("rating")}
+                />
+              </Field>
+            </div>
+            <div className="flex items-start gap-3">
+              <ProductImage
+                src={values.imageUrl.trim()}
+                alt="Image preview"
+                className="h-16 w-16"
               />
-              {fieldError("reorderLevel")}
+              <div className="min-w-0 flex-1">
+                <Field
+                  id="imageUrl"
+                  label="Image link (optional)"
+                  error={error("imageUrl")}
+                >
+                  <input
+                    type="url"
+                    placeholder="https://"
+                    {...field("imageUrl")}
+                  />
+                </Field>
+              </div>
             </div>
-
-            <div>
-              <label htmlFor="category" className={labelClass}>
-                Category (optional)
-              </label>
-              <input
-                type="text"
-                list="category-options"
-                {...fieldProps("category")}
-              />
-              <datalist id="category-options">
-                {categories.map((category) => (
-                  <option key={category} value={category} />
-                ))}
-              </datalist>
-              {fieldError("category")}
-            </div>
-            <div>
-              <label htmlFor="supplierId" className={labelClass}>
-                Supplier (optional)
-              </label>
-              <select {...fieldProps("supplierId")}>
-                <option value="">No supplier</option>
-                {suppliers.map((supplier) => (
-                  <option key={supplier.supplierId} value={supplier.supplierId}>
-                    {supplier.name}
-                  </option>
-                ))}
-              </select>
-              {fieldError("supplierId")}
-            </div>
-
-            <div>
-              <label htmlFor="rating" className={labelClass}>
-                Rating (optional, 0–5)
-              </label>
-              <input
-                type="number"
-                step="0.1"
-                min="0"
-                max="5"
-                inputMode="decimal"
-                {...fieldProps("rating")}
-              />
-              {fieldError("rating")}
-            </div>
-          </div>
-
-          <div>
-            <label htmlFor="imageUrl" className={labelClass}>
-              Image URL (optional)
-            </label>
-            <input
-              type="url"
-              placeholder="https://…"
-              {...fieldProps("imageUrl")}
-            />
-            {fieldError("imageUrl")}
-          </div>
-
-          {isEdit && (
-            <p className="text-xs text-gray-500">
-              Stock isn&apos;t edited here. Record a sale, purchase or
-              adjustment so the change appears in the history.
-            </p>
-          )}
-
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-            >
-              {isSubmitting ? "Saving..." : isEdit ? "Save changes" : "Create"}
-            </button>
-            <button
-              onClick={onClose}
-              type="button"
-              className="ml-2 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-700"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          </fieldset>
+        </DialogBody>
+        <DialogFooter>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={isSubmitting}>
+            {isSubmitting
+              ? "Saving..."
+              : isEdit
+                ? "Save changes"
+                : "Create product"}
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
   );
 };
 
