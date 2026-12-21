@@ -74,6 +74,12 @@ export const adjustmentReasonLabels: Record<AdjustmentReason, string> = {
 };
 
 /** Manual stock change, positive or negative, with a reason. */
+/** Labels for every movement reason, including ones the system records. */
+export const movementReasonLabels: Record<string, string> = {
+  ...adjustmentReasonLabels,
+  OPENING_STOCK: "Opening stock",
+};
+
 export const stockAdjustmentSchema = z
   .object({
     productId,

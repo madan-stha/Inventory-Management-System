@@ -99,8 +99,8 @@ const Dashboard = () => {
                   amount: formatCompactCurrency(data.inventory.stockValue),
                 },
                 {
-                  title: "Out of stock",
-                  amount: `${data.inventory.outOfStock} of ${data.inventory.productCount}`,
+                  title: "Low / out of stock",
+                  amount: `${data.inventory.lowStock} / ${data.inventory.outOfStock}`,
                 },
               ]}
             />

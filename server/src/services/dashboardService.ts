@@ -148,8 +148,9 @@ export async function getDashboardMetrics(
     prisma.$queryRaw<DashboardMetrics["inventory"][]>`
       SELECT COALESCE(SUM("price" * "stockQuantity"), 0)::float8 AS "stockValue",
              COUNT(*)::int AS "productCount",
-             COUNT(*) FILTER (WHERE "stockQuantity" = 0)::int AS "outOfStock"
-      FROM "Products"`,
+             COUNT(*) FILTER (WHERE "stockQuantity" = 0)::int AS "outOfStock",
+             COUNT(*) FILTER (WHERE "stockQuantity" <= "reorderLevel")::int AS "lowStock"
+      FROM "Products" WHERE "deletedAt" IS NULL`,
   ]);
 
   const averageSale = (revenue: number, count: number) =>

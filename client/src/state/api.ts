@@ -1,27 +1,24 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import type {
-  CreateProductInput,
+  CreateProductRequest,
   DashboardMetrics,
   DashboardRange,
   Expense,
   Paginated,
   PaginationQueryInput,
+  Product,
   ProductQueryInput,
   RecordPurchaseInput,
   RecordSaleInput,
   StockAdjustmentInput,
   StockMovement,
+  Supplier,
+  UpdateProductInput,
 } from "@inventory/shared";
 
-export interface Product {
-  productId: string;
-  name: string;
-  price: number;
-  rating?: number;
-  stockQuantity: number;
-}
+export type { Product } from "@inventory/shared";
 
-export type NewProduct = CreateProductInput;
+export type NewProduct = CreateProductRequest;
 
 export interface User {
   userId: string;
@@ -47,6 +44,15 @@ const stockChangeTags = (
   "DashboardMetrics" as const,
 ];
 
+// Editing, archiving or restoring a product changes lists, categories, the
+// low-stock alerts and the dashboard's inventory figures.
+const productChangeTags = (productId: string) => [
+  { type: "Product" as const, id: productId },
+  "Products" as const,
+  "Categories" as const,
+  "DashboardMetrics" as const,
+];
+
 export const api = createApi({
   baseQuery: fetchBaseQuery({ baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL }),
   reducerPath: "api",
@@ -55,6 +61,8 @@ export const api = createApi({
     "Products",
     "Product",
     "Movements",
+    "Categories",
+    "Suppliers",
     "Users",
     "Expenses",
   ],
@@ -81,7 +89,43 @@ export const api = createApi({
         method: "POST",
         body: newProduct,
       }),
-      invalidatesTags: ["Products"],
+      invalidatesTags: ["Products", "Categories", "DashboardMetrics"],
+    }),
+    updateProduct: build.mutation<
+      Product,
+      { productId: string; changes: UpdateProductInput }
+    >({
+      query: ({ productId, changes }) => ({
+        url: `/products/${encodeURIComponent(productId)}`,
+        method: "PATCH",
+        body: changes,
+      }),
+      invalidatesTags: (_result, _error, { productId }) =>
+        productChangeTags(productId),
+    }),
+    archiveProduct: build.mutation<Product, string>({
+      query: (productId) => ({
+        url: `/products/${encodeURIComponent(productId)}`,
+        method: "DELETE",
+      }),
+      invalidatesTags: (_result, _error, productId) =>
+        productChangeTags(productId),
+    }),
+    restoreProduct: build.mutation<Product, string>({
+      query: (productId) => ({
+        url: `/products/${encodeURIComponent(productId)}/restore`,
+        method: "POST",
+      }),
+      invalidatesTags: (_result, _error, productId) =>
+        productChangeTags(productId),
+    }),
+    getCategories: build.query<string[], void>({
+      query: () => "/products/categories",
+      providesTags: ["Categories"],
+    }),
+    getSuppliers: build.query<Supplier[], void>({
+      query: () => "/suppliers",
+      providesTags: ["Suppliers"],
     }),
     getProduct: build.query<Product, string>({
       query: (productId) => `/products/${encodeURIComponent(productId)}`,
@@ -128,6 +172,11 @@ export const {
   useGetDashboardMetricsQuery,
   useGetProductsQuery,
   useCreateProductMutation,
+  useUpdateProductMutation,
+  useArchiveProductMutation,
+  useRestoreProductMutation,
+  useGetCategoriesQuery,
+  useGetSuppliersQuery,
   useGetProductQuery,
   useGetProductMovementsQuery,
   useRecordSaleMutation,

@@ -8,9 +8,14 @@ import {
   GridPaginationModel,
   GridSortModel,
 } from "@mui/x-data-grid";
-import { productSortFields, type ProductSortField } from "@inventory/shared";
+import {
+  productSortFields,
+  type ProductSortField,
+  type ProductStatus,
+} from "@inventory/shared";
 import { Product, useGetProductsQuery } from "@/state/api";
 import Header from "@/app/(components)/Header";
+import StockBadge from "@/app/(components)/StockBadge";
 
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -18,7 +23,7 @@ const currency = new Intl.NumberFormat("en-US", {
 });
 
 const columns: GridColDef<Product>[] = [
-  { field: "productId", headerName: "ID", width: 320, sortable: false },
+  { field: "sku", headerName: "SKU", width: 120 },
   {
     field: "name",
     headerName: "Product Name",
@@ -32,6 +37,20 @@ const columns: GridColDef<Product>[] = [
         {row.name}
       </Link>
     ),
+  },
+  {
+    field: "category",
+    headerName: "Category",
+    width: 150,
+    sortable: false,
+    valueFormatter: (value: string | null) => value ?? "",
+  },
+  {
+    field: "supplier",
+    headerName: "Supplier",
+    width: 190,
+    sortable: false,
+    valueGetter: (_value, row) => row.supplier?.name ?? "",
   },
   {
     field: "price",
@@ -49,9 +68,30 @@ const columns: GridColDef<Product>[] = [
   },
   {
     field: "stockQuantity",
-    headerName: "Stock Quantity",
-    width: 160,
+    headerName: "Stock",
+    width: 100,
     type: "number",
+  },
+  {
+    field: "reorderLevel",
+    headerName: "Reorder at",
+    width: 110,
+    type: "number",
+    sortable: false,
+  },
+  {
+    field: "status",
+    headerName: "Status",
+    width: 130,
+    sortable: false,
+    renderCell: ({ row }) =>
+      row.deletedAt ? (
+        <span className="px-2 py-0.5 rounded-full text-xs font-medium bg-gray-200 text-gray-700">
+          Archived
+        </span>
+      ) : (
+        <StockBadge {...row} />
+      ),
   },
 ];
 
@@ -67,6 +107,11 @@ const Inventory = () => {
     { field: "name", sort: "asc" },
   ]);
 
+  const [status, setStatus] = useState<ProductStatus>("active");
+  const [lowStockOnly, setLowStockOnly] = useState(false);
+  const resetPage = () =>
+    setPaginationModel((model) => ({ ...model, page: 0 }));
+
   const sort = sortModel[0];
   // Paging, sorting and counting all happen on the server.
   const { data, isError, isLoading, isFetching } = useGetProductsQuery({
@@ -74,6 +119,8 @@ const Inventory = () => {
     pageSize: paginationModel.pageSize,
     sortBy: sort && isSortField(sort.field) ? sort.field : undefined,
     sortOrder: sort?.sort ?? undefined,
+    status,
+    lowStock: lowStockOnly ? "true" : undefined,
   });
 
   if (isLoading) {
@@ -90,7 +137,37 @@ const Inventory = () => {
 
   return (
     <div className="flex flex-col">
-      <Header name="Inventory" />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <Header name="Inventory" />
+        <div className="flex flex-wrap items-center gap-4 text-sm text-gray-700">
+          <label className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={lowStockOnly}
+              onChange={(e) => {
+                setLowStockOnly(e.target.checked);
+                resetPage();
+              }}
+            />
+            Low stock only
+          </label>
+          <label className="flex items-center gap-2">
+            Show
+            <select
+              className="border border-gray-300 bg-white p-2 rounded"
+              value={status}
+              onChange={(e) => {
+                setStatus(e.target.value as ProductStatus);
+                resetPage();
+              }}
+            >
+              <option value="active">Active products</option>
+              <option value="archived">Archived products</option>
+              <option value="all">All products</option>
+            </select>
+          </label>
+        </div>
+      </div>
       <DataGrid
         rows={data.items}
         columns={columns}

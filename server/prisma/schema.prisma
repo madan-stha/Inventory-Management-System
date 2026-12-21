@@ -15,17 +15,37 @@ model Users {
   email  String
 }
 
+model Suppliers {
+  supplierId String     @id @default(uuid())
+  name       String     @unique
+  email      String?
+  phone      String?
+  products   Products[]
+}
+
 model Products {
   productId     String           @id
+  sku           String           @unique
   name          String
   price         Decimal          @db.Decimal(12, 2)
   rating        Float?
   stockQuantity Int // never negative: enforced by a CHECK constraint in the migration
+  reorderLevel  Int              @default(10) // also CHECK >= 0
+  category      String?
+  supplierId    String?
+  imageUrl      String?
+  deletedAt     DateTime? // soft delete: archived products keep their history
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  supplier      Suppliers?       @relation(fields: [supplierId], references: [supplierId])
   sales         Sales[]
   purchases     Purchases[]
   movements     StockMovements[]
 
   @@index([name])
+  @@index([category])
+  @@index([supplierId])
+  @@index([deletedAt])
 }
 
 model Sales {

@@ -35,10 +35,10 @@ Goal: anyone can clone and run it in 2 minutes, and the code looks professional.
 
 Goal: the app _does_ something. This is the biggest differentiator from the tutorial.
 
-- [ ] **Full product CRUD:** edit, delete (soft delete), SKU, category, supplier, reorder level, image.
+- [x] **Full product CRUD:** edit, delete (soft delete), SKU, category, supplier, reorder level, image. _(Image is a URL; suppliers are picked from a list and get their own screens with purchase orders.)_
 - [x] **Stock movements:** create sales and purchases (and adjustments/returns) in a Prisma **transaction** that updates `stockQuantity`, with an audit trail of who changed what. _(Who: `performedBy` is recorded once authentication lands in Phase 3.)_
 - [x] **Computed analytics:** remove the seeded summary tables and compute KPIs with SQL aggregations over real transactions (daily/weekly/monthly, change % vs the previous period). Rank "popular products" by units sold.
-- [ ] **Low-stock alerts:** connect the notification bell to products below their reorder level.
+- [x] **Low-stock alerts:** connect the notification bell to products below their reorder level.
 - [ ] **Suppliers and purchase orders:** draft → ordered → received; receiving stock creates purchase records.
 - [ ] CSV import/export for products and transactions.
 - [ ] Wire up the header search (global search across products, suppliers and orders).

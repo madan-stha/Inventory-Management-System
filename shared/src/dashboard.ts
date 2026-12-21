@@ -61,7 +61,13 @@ export interface DashboardMetrics {
     unitsSold: number;
     revenue: number;
   }[];
-  inventory: { stockValue: number; productCount: number; outOfStock: number };
+  /** Active products only. lowStock counts products at or below their reorder level. */
+  inventory: {
+    stockValue: number;
+    productCount: number;
+    outOfStock: number;
+    lowStock: number;
+  };
 }
 
 export interface Expense {

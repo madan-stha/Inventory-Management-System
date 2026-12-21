@@ -2,11 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  NewProduct,
-  useCreateProductMutation,
-  useGetProductsQuery,
-} from "@/state/api";
+import { useGetCategoriesQuery, useGetProductsQuery } from "@/state/api";
 import {
   ChevronLeft,
   ChevronRight,
@@ -14,8 +10,10 @@ import {
   Search,
 } from "lucide-react";
 import Header from "@/app/(components)/Header";
+import ProductImage from "@/app/(components)/ProductImage";
 import Rating from "@/app/(components)/Rating";
-import CreateProductModal from "./CreateProductModal";
+import StockBadge from "@/app/(components)/StockBadge";
+import ProductFormModal from "./ProductFormModal";
 
 const PAGE_SIZE = 12;
 
@@ -23,19 +21,19 @@ const Products = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [page, setPage] = useState(1);
+  const [category, setCategory] = useState("");
+  const [lowStockOnly, setLowStockOnly] = useState(false);
 
+  const { data: categories = [] } = useGetCategoriesQuery();
   const { data, isLoading, isFetching, isError } = useGetProductsQuery({
     search: searchTerm,
+    category,
+    lowStock: lowStockOnly ? "true" : undefined,
     page,
     pageSize: PAGE_SIZE,
   });
   const products = data?.items;
-
-  const [createProduct] = useCreateProductMutation();
-  // unwrap() rethrows API errors so the modal can show them.
-  const handleCreateProduct = async (productData: NewProduct) => {
-    await createProduct(productData).unwrap();
-  };
+  const filtered = Boolean(searchTerm || category || lowStockOnly);
 
   if (isLoading) {
     return <div className="py-4">Loading...</div>;
@@ -66,6 +64,39 @@ const Products = () => {
         </div>
       </div>
 
+      {/* FILTERS */}
+      <div className="flex flex-wrap items-center gap-4 mb-6 text-sm text-gray-700">
+        <label className="flex items-center gap-2">
+          Category
+          <select
+            className="border border-gray-300 bg-white p-2 rounded"
+            value={category}
+            onChange={(e) => {
+              setCategory(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">All categories</option>
+            {categories.map((value) => (
+              <option key={value} value={value}>
+                {value}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="flex items-center gap-2">
+          <input
+            type="checkbox"
+            checked={lowStockOnly}
+            onChange={(e) => {
+              setLowStockOnly(e.target.checked);
+              setPage(1);
+            }}
+          />
+          Low stock only
+        </label>
+      </div>
+
       {/* HEADER BAR */}
       <div className="flex justify-between items-center mb-6">
         <Header name="Products" />
@@ -89,14 +120,25 @@ const Products = () => {
               className="block border shadow rounded-md p-4 max-w-full w-full mx-auto hover:shadow-md hover:border-blue-300 transition-shadow"
               key={product.productId}
             >
-              <div className="flex flex-col items-center">
-                img
+              <div className="flex flex-col items-center text-center">
+                <ProductImage
+                  src={product.imageUrl}
+                  alt={product.name}
+                  className="w-24 h-24 mb-3"
+                />
                 <h3 className="text-lg text-gray-900 font-semibold">
                   {product.name}
                 </h3>
-                <p className="text-gray-800">${product.price.toFixed(2)}</p>
-                <div className="text-sm text-gray-600 mt-1">
+                <p className="text-xs text-gray-500">
+                  {product.sku}
+                  {product.category && ` · ${product.category}`}
+                </p>
+                <p className="text-gray-800 mt-1">
+                  ${product.price.toFixed(2)}
+                </p>
+                <div className="flex items-center gap-2 text-sm text-gray-600 mt-1">
                   Stock: {product.stockQuantity}
+                  <StockBadge {...product} />
                 </div>
                 {product.rating != null && (
                   <div className="flex items-center mt-2">
@@ -109,7 +151,9 @@ const Products = () => {
         )}
         {products.length === 0 && (
           <div className="col-span-full text-center text-gray-500 py-10">
-            No products match &ldquo;{searchTerm}&rdquo;
+            {filtered
+              ? "No products match these filters."
+              : "No products yet. Create one to get started."}
           </div>
         )}
       </div>
@@ -148,11 +192,9 @@ const Products = () => {
       )}
 
       {/* MODAL */}
-      <CreateProductModal
-        isOpen={isModalOpen}
-        onClose={() => setIsModalOpen(false)}
-        onCreate={handleCreateProduct}
-      />
+      {isModalOpen && (
+        <ProductFormModal onClose={() => setIsModalOpen(false)} />
+      )}
     </div>
   );
 };
