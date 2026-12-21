@@ -55,7 +55,7 @@ Open http://localhost:3000. The API is at http://localhost:8000. Data is kept in
 
 ### Option B: Run locally
 
-Requires Node.js 20.9 or newer (Next.js 16 needs it) and a Postgres database.
+Requires Node.js 22 or 24 and a Postgres database.
 
 **1. Install dependencies** from the repository root. This installs all three workspaces and builds `shared/`:
 
