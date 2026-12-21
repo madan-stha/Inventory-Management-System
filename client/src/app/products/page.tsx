@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useGetCategoriesQuery, useGetProductsQuery } from "@/state/api";
 import {
   ChevronLeft,
@@ -17,8 +18,8 @@ import ProductFormModal from "./ProductFormModal";
 
 const PAGE_SIZE = 12;
 
-const Products = () => {
-  const [searchTerm, setSearchTerm] = useState("");
+const Products = ({ initialSearch }: { initialSearch: string }) => {
+  const [searchTerm, setSearchTerm] = useState(initialSearch);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [page, setPage] = useState(1);
   const [category, setCategory] = useState("");
@@ -199,4 +200,16 @@ const Products = () => {
   );
 };
 
-export default Products;
+// The header search links here with ?search=; a new term starts the list afresh.
+const ProductsFromUrl = () => {
+  const search = useSearchParams().get("search") ?? "";
+  return <Products key={search} initialSearch={search} />;
+};
+
+const ProductsPage = () => (
+  <Suspense>
+    <ProductsFromUrl />
+  </Suspense>
+);
+
+export default ProductsPage;

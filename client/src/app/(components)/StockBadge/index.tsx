@@ -12,11 +12,12 @@ const StockBadge = (props: StockBadgeProps) => {
   const out = props.stockQuantity === 0;
   return (
     <span
-      className={`px-2 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${
-        out ? "bg-red-100 text-red-800" : "bg-amber-100 text-amber-800"
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-semibold ${
+        out ? "bg-danger-soft text-danger" : "bg-warn-soft text-warn"
       }`}
       title={`Reorder level: ${props.reorderLevel}`}
     >
+      <span className="h-1.5 w-1.5 rounded-full bg-current" aria-hidden />
       {out ? "Out of stock" : "Low stock"}
     </span>
   );

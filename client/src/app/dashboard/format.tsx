@@ -1,5 +1,5 @@
 import type { BucketInterval } from "@inventory/shared";
-import { TrendingDown, TrendingUp } from "lucide-react";
+import { ArrowDown, ArrowUp } from "lucide-react";
 
 const currencyFormat = new Intl.NumberFormat("en-US", {
   style: "currency",
@@ -12,9 +12,19 @@ const compactCurrencyFormat = new Intl.NumberFormat("en-US", {
   maximumFractionDigits: 1,
 });
 
+const wholeCurrencyFormat = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
 export const formatCurrency = (value: number) => currencyFormat.format(value);
 export const formatCompactCurrency = (value: number) =>
   compactCurrencyFormat.format(value);
+
+/** For headline figures, where cents are noise. */
+export const formatWholeCurrency = (value: number) =>
+  wholeCurrencyFormat.format(value);
 
 // Buckets are midnight UTC, so format in UTC to avoid showing the day before.
 const utc = { timeZone: "UTC" } as const;
@@ -60,7 +70,7 @@ export const ChangeBadge = ({ change, invert = false }: ChangeBadgeProps) => {
   if (change === null) {
     return (
       <span
-        className="text-sm text-gray-400"
+        className="text-xs text-faint"
         title="No data for the previous period"
       >
         —
@@ -68,15 +78,15 @@ export const ChangeBadge = ({ change, invert = false }: ChangeBadgeProps) => {
     );
   }
   const good = invert ? change <= 0 : change >= 0;
-  const Icon = change >= 0 ? TrendingUp : TrendingDown;
+  const Icon = change >= 0 ? ArrowUp : ArrowDown;
   return (
     <span
-      className={`inline-flex items-center text-sm font-medium ${
-        good ? "text-green-600" : "text-red-500"
+      className={`inline-flex items-center gap-0.5 whitespace-nowrap rounded-full px-1.5 py-0.5 text-xs font-semibold ${
+        good ? "bg-brand-soft text-brand" : "bg-danger-soft text-danger"
       }`}
       title="Compared with the previous period of the same length"
     >
-      <Icon className="w-4 h-4 mr-1" aria-hidden />
+      <Icon className="h-3 w-3" aria-hidden />
       {change > 0 ? "+" : ""}
       {change.toFixed(1)}%
     </span>

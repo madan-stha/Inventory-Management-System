@@ -1,4 +1,4 @@
-# EdStock: Inventory Management System
+# Rootstock: Inventory Management System
 
 A full-stack inventory dashboard for tracking products, stock levels, sales, purchases and expenses.
 

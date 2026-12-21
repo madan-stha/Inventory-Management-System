@@ -118,9 +118,12 @@ export async function getDashboardMetrics(
     prisma.$queryRaw<Totals[]>`
       SELECT ${currentAndPrevious(Prisma.sql`"amount"`, "total", period)}
       FROM "Expenses" WHERE ${inBothPeriods(period)}`,
-    prisma.$queryRaw<{ date: Date; revenue: number; units: number }[]>`
+    prisma.$queryRaw<
+      { date: Date; revenue: number; sales: number; units: number }[]
+    >`
       SELECT b.bucket AS date,
              COALESCE(SUM(s."totalAmount"), 0)::float8 AS revenue,
+             COUNT(s."saleId")::int AS sales,
              COALESCE(SUM(s."quantity"), 0)::int AS units
       FROM ${buckets}
       LEFT JOIN "Sales" s
@@ -137,7 +140,7 @@ export async function getDashboardMetrics(
       FROM "Expenses" WHERE ${inPeriod}
       GROUP BY "category" ORDER BY amount DESC`,
     prisma.$queryRaw<DashboardMetrics["popularProducts"]>`
-      SELECT p."productId", p."name", p."price"::float8 AS price, p."rating",
+      SELECT p."productId", p."sku", p."name", p."imageUrl", p."price"::float8 AS price, p."rating",
              p."stockQuantity", SUM(s."quantity")::int AS "unitsSold",
              SUM(s."totalAmount")::float8 AS revenue
       FROM "Sales" s JOIN "Products" p ON p."productId" = s."productId"

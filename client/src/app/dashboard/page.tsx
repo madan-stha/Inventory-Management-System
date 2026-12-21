@@ -1,114 +1,109 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import {
   dashboardRangeLabels,
   dashboardRanges,
   type DashboardRange,
 } from "@inventory/shared";
-import { Boxes, Receipt, Tag } from "lucide-react";
+import ErrorState from "@/app/(components)/ErrorState";
 import Header from "@/app/(components)/Header";
+import SegmentedControl from "@/app/(components)/SegmentedControl";
+import Skeleton from "@/app/(components)/Skeleton";
 import { useGetDashboardMetricsQuery } from "@/state/api";
-import CardExpenseSummary from "./CardExpenseSummary";
-import CardPopularProducts from "./CardPopularProducts";
-import CardPurchaseSummary from "./CardPurchaseSummary";
-import CardSalesSummary from "./CardSalesSummary";
-import StatCard from "./StatCard";
-import { formatCompactCurrency, formatCurrency, formatPeriod } from "./format";
+import ExpensesCard from "./ExpensesCard";
+import { formatPeriod } from "./format";
+import KpiStrip from "./KpiStrip";
+import NeedsReorderCard from "./NeedsReorderCard";
+import SalesPurchasesCard from "./SalesPurchasesCard";
+import TopSellersCard from "./TopSellersCard";
+
+const rangeOptions = dashboardRanges.map((value) => ({
+  value,
+  label: value,
+  title: dashboardRangeLabels[value],
+}));
+
+const DEFAULT_RANGE: DashboardRange = "30d";
+const isRange = (value: string | null): value is DashboardRange =>
+  (dashboardRanges as readonly (string | null)[]).includes(value);
 
 const Dashboard = () => {
-  const [range, setRange] = useState<DashboardRange>("30d");
-  // The cards share this query; RTK Query sends one request per range.
-  const { data } = useGetDashboardMetricsQuery(range);
-  const period = data ? formatPeriod(data.range.start, data.range.end) : "";
-  const kpis = data?.kpis;
+  const router = useRouter();
+  const pathname = usePathname();
+  // The period lives in the URL, so a view can be bookmarked or shared.
+  const param = useSearchParams().get("range");
+  const range = isRange(param) ? param : DEFAULT_RANGE;
+  // While a new period loads, `data` is still the previous one.
+  const { data, isFetching, isError, refetch } =
+    useGetDashboardMetricsQuery(range);
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
         <div>
           <Header name="Dashboard" />
-          <p className="text-sm text-gray-500">
-            {period && `${period} · compared with the previous period`}
+          <p className="mt-1 min-h-5 text-muted">
+            {data &&
+              !isError &&
+              `${formatPeriod(data.range.start, data.range.end)}, compared with the period before`}
           </p>
         </div>
-        <label className="flex items-center gap-2 text-sm text-gray-600">
-          Period
-          <select
-            className="shadow-sm border border-gray-300 bg-white p-2 rounded"
-            value={range}
-            onChange={(e) => setRange(e.target.value as DashboardRange)}
-          >
-            {dashboardRanges.map((value) => (
-              <option key={value} value={value}>
-                {dashboardRangeLabels[value]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SegmentedControl
+          label="Period"
+          value={range}
+          options={rangeOptions}
+          onChange={(value) =>
+            router.replace(`${pathname}?range=${value}`, { scroll: false })
+          }
+        />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 xl:overflow-auto gap-10 pb-4 custom-grid-rows">
-        <CardPopularProducts range={range} />
-        <CardSalesSummary range={range} />
-        <CardPurchaseSummary range={range} />
-        <CardExpenseSummary range={range} />
-        {kpis && data && (
-          <>
-            <StatCard
-              title="Sales"
-              primaryIcon={<Tag className="text-blue-600 w-6 h-6" />}
-              dateRange={dashboardRangeLabels[range]}
-              details={[
-                {
-                  title: "Transactions",
-                  amount: kpis.sales.current.toLocaleString(),
-                  change: kpis.sales.changePercent,
-                },
-                {
-                  title: "Average sale",
-                  amount: formatCurrency(kpis.averageSale.current),
-                  change: kpis.averageSale.changePercent,
-                },
-              ]}
-            />
-            <StatCard
-              title="Units"
-              primaryIcon={<Boxes className="text-blue-600 w-6 h-6" />}
-              dateRange={dashboardRangeLabels[range]}
-              details={[
-                {
-                  title: "Sold",
-                  amount: kpis.unitsSold.current.toLocaleString(),
-                  change: kpis.unitsSold.changePercent,
-                },
-                {
-                  title: "Purchased",
-                  amount: kpis.unitsPurchased.current.toLocaleString(),
-                  change: kpis.unitsPurchased.changePercent,
-                },
-              ]}
-            />
-            <StatCard
-              title="Inventory"
-              primaryIcon={<Receipt className="text-blue-600 w-6 h-6" />}
-              dateRange="Right now"
-              details={[
-                {
-                  title: "Stock value",
-                  amount: formatCompactCurrency(data.inventory.stockValue),
-                },
-                {
-                  title: "Low / out of stock",
-                  amount: `${data.inventory.lowStock} / ${data.inventory.outOfStock}`,
-                },
-              ]}
-            />
-          </>
-        )}
-      </div>
+      {isError ? (
+        <>
+          <ErrorState title="Couldn't load the dashboard." onRetry={refetch} />
+          <NeedsReorderCard />
+        </>
+      ) : (
+        <div
+          className={`flex flex-col gap-5 transition-opacity ${
+            data && isFetching ? "opacity-60" : ""
+          }`}
+          aria-busy={isFetching}
+        >
+          {data ? <KpiStrip data={data} /> : <Skeleton className="h-28" />}
+          <div className="grid gap-5 lg:grid-cols-3">
+            {data ? (
+              <SalesPurchasesCard data={data} />
+            ) : (
+              <Skeleton className="h-96 lg:col-span-2" />
+            )}
+            <NeedsReorderCard />
+          </div>
+          <div className="grid gap-5 lg:grid-cols-3">
+            {data ? (
+              <>
+                <ExpensesCard data={data} />
+                <TopSellersCard data={data} />
+              </>
+            ) : (
+              <>
+                <Skeleton className="h-80" />
+                <Skeleton className="h-80 lg:col-span-2" />
+              </>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
-export default Dashboard;
+const DashboardPage = () => (
+  <Suspense>
+    <Dashboard />
+  </Suspense>
+);
+
+export default DashboardPage;

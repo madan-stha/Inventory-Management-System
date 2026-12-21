@@ -1,142 +1,116 @@
 "use client";
-import {
-  Archive,
-  CircleDollarSign,
-  Clipboard,
-  Icon,
-  Layout,
-  LucideIcon,
-  Menu,
-  SlidersHorizontal,
-  User,
-} from "lucide-react";
-import React from "react";
-import { useAppDispatch, useAppSelector } from "@/app/redux";
-import { setIsSidebarCollapsed } from "@/state";
-import { usePathname } from "next/navigation";
-import Link from "next/link";
 
-interface SidebarLinkProps {
-  href: string;
-  icon: LucideIcon;
-  label: string;
-  isCollapsed: boolean;
-}
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useAppSelector } from "@/app/redux";
+import Logo from "@/app/(components)/Logo";
+import {
+  isActivePath,
+  navGroups,
+  type NavItem,
+} from "@/app/(components)/navigation";
+import { useLowStockProducts } from "@/lib/useLowStockProducts";
+
+type SidebarLinkProps = NavItem & {
+  labelClass: string;
+  /** Shown beside the label, e.g. how many products are low on stock. */
+  count?: number;
+};
 
 const SidebarLink = ({
   href,
   icon: Icon,
   label,
-  isCollapsed,
+  labelClass,
+  count = 0,
 }: SidebarLinkProps) => {
-  const pathname = usePathname();
-  const isActive =
-    pathname === href || (pathname === "/" && href === "/dashboard");
-
+  const isActive = isActivePath(usePathname(), href);
   return (
-    <Link href={href}>
-      <div
-        className={`cursor-pointer flex items-center ${
-          isCollapsed ? "justify-center py-4" : "justify-start px-8 py-4"
-        } hover:text-blue-500 hover:bg-blue-100 gap-3 transition-colors ${
-          isActive ? "bg-blue-200 text-white" : ""
-        }`}
-      >
-        <Icon className="w-6 h-6 !text-gray-700" />
+    <Link
+      href={href}
+      title={label}
+      aria-label={count > 0 ? `${label}, ${count} low on stock` : label}
+      aria-current={isActive ? "page" : undefined}
+      className={`relative flex h-10 items-center gap-3 rounded-lg px-3 font-medium transition-colors focus-visible:outline-[#7fd3a2] ${
+        isActive
+          ? "bg-[#ffffff14] text-[#ffffff] shadow-[inset_3px_0_0_#7fd3a2]"
+          : "text-[#b9c9be] hover:bg-[#ffffff0d] hover:text-[#ffffff]"
+      }`}
+    >
+      <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden />
+      <span className={labelClass}>{label}</span>
+      {count > 0 && (
         <span
-          className={`${
-            isCollapsed ? "hidden" : "block"
-          } font-medium text-gray-700`}
+          className={`${labelClass} ml-auto rounded-full bg-[#7a2c45] px-2 text-xs leading-5 text-[#ffd9e6]`}
         >
-          {label}
+          {count > 99 ? "99+" : count}
         </span>
-      </div>
+      )}
     </Link>
   );
 };
 
+/**
+ * Icon rail on tablets, full width from lg up unless the user collapsed it.
+ * Phones use TabBar instead. The rail is dark in both themes, so its colours
+ * are fixed rather than taken from the theme tokens.
+ */
 const Sidebar = () => {
-  const dispatch = useAppDispatch();
-  const isSidebarCollapsed = useAppSelector(
+  const isCollapsed = useAppSelector(
     (state) => state.global.isSidebarCollapsed
   );
-
-  const toggleSidebar = () => {
-    dispatch(setIsSidebarCollapsed(!isSidebarCollapsed));
-  };
-
-  const sidebarClassNames = `fixed flex flex-col ${
-    isSidebarCollapsed ? "w-0 md:w-16" : "w-72 md:w-64"
-  } bg-white transition-all duration-300 overflow-hidden h-full shadow-md z-40`;
+  const { count: lowStockCount } = useLowStockProducts();
+  const labelClass = isCollapsed ? "hidden" : "hidden lg:inline";
 
   return (
-    <div className={sidebarClassNames}>
-      {/* TOP LOGO */}
-      <div
-        className={`flex gap-3 justify-between md:justify-normal items-center pt-8 ${
-          isSidebarCollapsed ? "px-5" : "px-8"
-        }`}
+    <aside
+      className={`sticky top-0 hidden h-screen w-16 shrink-0 flex-col overflow-y-auto bg-rail px-2 py-4 transition-[width] duration-200 motion-reduce:transition-none md:flex ${
+        isCollapsed ? "" : "lg:w-58 lg:px-3"
+      }`}
+    >
+      <Link
+        href="/dashboard"
+        aria-label="Rootstock, go to the dashboard"
+        className="flex items-center gap-3 px-2 pb-4"
       >
-        <div className="">Logo</div>
-        <h1
-          className={`${
-            isSidebarCollapsed ? "hidden" : "block"
-          } font-extrabold text-2xl`}
+        <Logo className="h-8 w-8 shrink-0" />
+        <span
+          className={`${labelClass} font-display text-xl font-semibold text-[#eef4ef]`}
         >
-          EDSTOCK
-        </h1>
-        <button
-          className="md:hidden px-3 py-3 bg-gray-100 rounded-full hover:bg-blue-100"
-          onClick={toggleSidebar}
-        >
-          <Menu className="w-4 h-4" />
-        </button>
-      </div>
+          Rootstock
+        </span>
+      </Link>
 
-      {/* LINKS */}
-      <div className="flex-grow mt-8">
-        <SidebarLink
-          href="/dashboard"
-          icon={Layout}
-          label="Dashboard"
-          isCollapsed={isSidebarCollapsed}
-        />
-        <SidebarLink
-          href="/inventory"
-          icon={Archive}
-          label="Inventory"
-          isCollapsed={isSidebarCollapsed}
-        />
-        <SidebarLink
-          href="/products"
-          icon={Clipboard}
-          label="Products"
-          isCollapsed={isSidebarCollapsed}
-        />
-        <SidebarLink
-          href="/users"
-          icon={User}
-          label="Users"
-          isCollapsed={isSidebarCollapsed}
-        />
-        <SidebarLink
-          href="/settings"
-          icon={SlidersHorizontal}
-          label="Settings"
-          isCollapsed={isSidebarCollapsed}
-        />
-        <SidebarLink
-          href="/expenses"
-          icon={CircleDollarSign}
-          label="Expenses"
-          isCollapsed={isSidebarCollapsed}
-        />
+      <nav aria-label="Main" className="flex flex-1 flex-col gap-1">
+        {navGroups.map((group) => (
+          <div key={group.label} className="flex flex-col gap-1">
+            <p className={`${labelClass} px-3 pt-3 text-xs text-[#8ba394]`}>
+              {group.label}
+            </p>
+            {group.items.map((item) => (
+              <SidebarLink
+                key={item.href}
+                {...item}
+                labelClass={labelClass}
+                count={item.href === "/inventory" ? lowStockCount : undefined}
+              />
+            ))}
+          </div>
+        ))}
+      </nav>
+
+      <div className="mt-4 flex items-center gap-3 border-t border-[#ffffff14] px-2 pt-4">
+        <span
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2c5a43] font-semibold text-[#dff0e5]"
+          aria-hidden
+        >
+          M
+        </span>
+        <span className={`${labelClass} font-medium text-[#b9c9be]`}>
+          Madan
+        </span>
       </div>
-      {/* FOOTER */}
-      <div className={`${isSidebarCollapsed ? "hidden" : "block"} mb-10`}>
-        <p className="text-center text-xs text-gray-500">&copy; 2024 EdStock</p>
-      </div>
-    </div>
+    </aside>
   );
 };
 

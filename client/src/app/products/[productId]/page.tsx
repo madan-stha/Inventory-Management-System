@@ -256,7 +256,7 @@ const ProductDetail = () => {
                 .join(" · ")}
             </p>
             {product.rating != null && (
-              <div className="mt-2">
+              <div className="mt-2 flex">
                 <Rating rating={product.rating} />
               </div>
             )}
@@ -358,7 +358,6 @@ const ProductDetail = () => {
               noRowsLabel:
                 "No stock movements yet. Record a sale or purchase to start the history.",
             }}
-            className="bg-white shadow rounded-lg border border-gray-200 !text-gray-700"
           />
         )}
       </div>

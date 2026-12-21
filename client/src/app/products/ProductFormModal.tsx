@@ -167,7 +167,7 @@ const ProductFormModal = ({
 
   return (
     <div
-      className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-20"
+      className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50"
       role="dialog"
       aria-modal="true"
       aria-labelledby="product-form-title"

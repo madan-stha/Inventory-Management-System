@@ -183,7 +183,7 @@ const Inventory = () => {
         pageSizeOptions={[10, 25, 50, 100]}
         disableColumnFilter
         checkboxSelection
-        className="bg-white shadow rounded-lg border border-gray-200 mt-5 !text-gray-700"
+        className="mt-5"
       />
     </div>
   );

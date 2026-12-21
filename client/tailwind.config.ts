@@ -1,74 +1,84 @@
 import type { Config } from "tailwindcss";
-import { createThemes } from "tw-colors";
-import colors from "tailwindcss/colors";
+import plugin from "tailwindcss/plugin";
+import { tokens, type ColorToken, type ThemeMode } from "./src/theme/tokens";
 
-const baseColors = [
-  "gray",
-  "red",
-  "yellow",
-  "green",
-  "blue",
-  "indigo",
-  "purple",
-  "pink",
-];
+// "#1f5c43" -> "31 92 67", so opacity modifiers such as bg-brand/50 work.
+const toChannels = (hex: string) =>
+  [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(" ");
 
-const shadeMapping = {
-  "50": "900",
-  "100": "800",
-  "200": "700",
-  "300": "600",
-  "400": "500",
-  "500": "400",
-  "600": "300",
-  "700": "200",
-  "800": "100",
-  "900": "50",
-};
+const cssVariables = (mode: ThemeMode) => ({
+  "color-scheme": mode,
+  ...Object.fromEntries(
+    Object.entries(tokens[mode]).map(([name, hex]) => [
+      `--${name}`,
+      toChannels(hex),
+    ])
+  ),
+});
 
-const generateThemeObject = (colors: any, mapping: any, invert = false) => {
-  const theme: any = {};
-  baseColors.forEach((color) => {
-    theme[color] = {};
-    Object.entries(mapping).forEach(([key, value]: any) => {
-      const shadeKey = invert ? value : key;
-      theme[color][key] = colors[color][shadeKey];
-    });
-  });
-  return theme;
-};
+const color = (name: ColorToken) => `rgb(var(--${name}) / <alpha-value>)`;
 
-const lightTheme = generateThemeObject(colors, shadeMapping);
-const darkTheme = generateThemeObject(colors, shadeMapping, true);
+const semanticColors = Object.fromEntries(
+  (Object.keys(tokens.light) as ColorToken[]).map((name) => [name, color(name)])
+);
 
-const themes = {
-  light: {
-    ...lightTheme,
-    white: "#ffffff",
+// Screens that still use Tailwind's palette names get the token colours too.
+// Remove each entry once nothing uses it.
+const legacyScale = (soft: ColorToken, main: ColorToken, strong = main) => ({
+  50: color(soft),
+  100: color(soft),
+  200: color(soft),
+  300: color(main),
+  400: color(main),
+  500: color(main),
+  600: color(main),
+  700: color(strong),
+  800: color(strong),
+  900: color(strong),
+});
+const legacyColors = {
+  white: color("surface"),
+  gray: {
+    50: color("canvas"),
+    100: color("sunken"),
+    200: color("line"),
+    300: color("line"),
+    400: color("faint"),
+    500: color("muted"),
+    600: color("muted"),
+    700: color("ink"),
+    800: color("ink"),
+    900: color("ink"),
   },
-  dark: {
-    ...darkTheme,
-    white: colors.gray["950"],
-    black: colors.gray["50"],
-  },
+  blue: legacyScale("brand-soft", "brand", "brand-strong"),
+  indigo: legacyScale("brand-soft", "brand", "brand-strong"),
+  green: legacyScale("brand-soft", "brand", "brand-strong"),
+  amber: legacyScale("warn-soft", "warn"),
+  red: legacyScale("danger-soft", "danger"),
 };
 
 const config: Config = {
   darkMode: "class",
-  content: [
-    "./src/pages/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
-    "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
-  ],
+  content: ["./src/**/*.{js,ts,jsx,tsx,mdx}"],
   theme: {
     extend: {
-      backgroundImage: {
-        "gradient-radial": "radial-gradient(var(--tw-gradient-stops))",
-        "gradient-conic":
-          "conic-gradient(from 180deg at 50% 50%, var(--tw-gradient-stops))",
+      colors: { ...legacyColors, ...semanticColors },
+      fontFamily: {
+        sans: ["var(--font-sans)", "system-ui", "sans-serif"],
+        display: ["var(--font-display)", "Georgia", "serif"],
+        mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
+      spacing: { 58: "14.5rem" },
+      borderRadius: { control: "9px", card: "12px", dialog: "14px" },
     },
   },
-  plugins: [createThemes(themes)],
+  plugins: [
+    plugin(({ addBase }) =>
+      addBase({
+        ":root": cssVariables("light"),
+        ".dark": cssVariables("dark"),
+      })
+    ),
+  ],
 };
 export default config;

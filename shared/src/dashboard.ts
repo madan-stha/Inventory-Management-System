@@ -49,12 +49,20 @@ export interface DashboardMetrics {
     unitsPurchased: Kpi;
     expenses: Kpi;
   };
-  salesSeries: { date: string; revenue: number; units: number }[];
+  salesSeries: {
+    date: string;
+    revenue: number;
+    sales: number;
+    units: number;
+  }[];
+  /** Has the same dates as salesSeries. */
   purchaseSeries: { date: string; total: number }[];
   expensesByCategory: { category: string; amount: number }[];
   popularProducts: {
     productId: string;
+    sku: string;
     name: string;
+    imageUrl: string | null;
     price: number;
     rating: number | null;
     stockQuantity: number;
