@@ -1,84 +1,93 @@
 "use client";
-import React, { useState } from "react";
-import Header from "../(components)/Header/index";
 
-type UserSetting = {
-  label: string;
-  value: string | boolean;
-  type: "text" | "toggle";
-};
+import type { ReactNode } from "react";
+import Header from "@/app/(components)/Header";
+import Card from "@/app/(components)/Card";
+import SegmentedControl from "@/app/(components)/SegmentedControl";
+import { useAppDispatch, useAppSelector } from "@/app/redux";
+import {
+  setIsDarkMode,
+  setIsSidebarCollapsed,
+  setProductView,
+  type ProductView,
+} from "@/state";
 
-const mockSettings: UserSetting[] = [
-  { label: "Username", value: "john_doe", type: "text" },
-  { label: "Email", value: "johndoe@example.com", type: "text" },
-  { label: "Notification", value: true, type: "toggle" },
-  { label: "Dark Mode", value: false, type: "toggle" },
-  { label: "Language", value: "English", type: "text" },
-];
+const SettingRow = ({
+  title,
+  description,
+  children,
+}: {
+  title: string;
+  description: string;
+  children: ReactNode;
+}) => (
+  <div className="flex flex-col gap-3 border-t border-line px-4 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p className="font-semibold">{title}</p>
+      <p className="mt-0.5 text-muted">{description}</p>
+    </div>
+    <div className="sm:w-56">{children}</div>
+  </div>
+);
 
 const Settings = () => {
-  const [userSettings, setUserSettings] = useState<UserSetting[]>(mockSettings);
-
-  const handleToggleChange = (index: number) => {
-    const settingsCopy = [...userSettings];
-    settingsCopy[index].value = !settingsCopy[index].value as boolean;
-    setUserSettings(settingsCopy);
-  };
+  const dispatch = useAppDispatch();
+  const { isDarkMode, isSidebarCollapsed, productView } = useAppSelector(
+    (state) => state.global
+  );
 
   return (
-    <div className="w-full">
-      <Header name="User Settings" />
-      <div className="overflow-x-auto mt-5 shadow-md">
-        <table className="min-w-full bg-white rounded-lg">
-          <thead className="bg-gray-800 text-white">
-            <tr>
-              <th className="text-left py-3 px-4 uppercase font-semibold text-sm">
-                Setting
-              </th>
-              <th className="text-left py-3 px-4 uppercase font-semibold text-sm">
-                Value
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {userSettings.map((setting, index) => (
-              <tr className="hover:bg-blue-50" key={setting.label}>
-                <td className="py-2 px-4">{setting.label}</td>
-                <td className="py-2 px-4">
-                  {setting.type === "toggle" ? (
-                    <label className="inline-flex relative items-center cursor-pointer">
-                      <input
-                        type="checkbox"
-                        className="sr-only peer"
-                        checked={setting.value as boolean}
-                        onChange={() => handleToggleChange(index)}
-                      />
-                      <div
-                        className="w-11 h-6 bg-gray-200 rounded-full peer peer-focus:ring-blue-400 peer-focus:ring-4 
-                        transition peer-checked:after:translate-x-full peer-checked:after:border-white 
-                        after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white 
-                        after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all
-                        peer-checked:bg-blue-600"
-                      ></div>
-                    </label>
-                  ) : (
-                    <input
-                      type="text"
-                      className="px-4 py-2 rounded-lg text-gray-500 focus:outline-none focus:border-blue-500"
-                      value={setting.value as string}
-                      onChange={(e) => {
-                        const settingsCopy = [...userSettings];
-                        settingsCopy[index].value = e.target.value;
-                        setUserSettings(settingsCopy);
-                      }}
-                    ></input>
-                  )}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+    <div className="flex max-w-3xl flex-col gap-5">
+      <div>
+        <Header name="Settings" />
+        <p className="mt-1 text-muted">
+          Saved in this browser and applied straight away.
+        </p>
       </div>
+
+      <Card title="Appearance">
+        <SettingRow title="Theme" description="Applies to every page.">
+          <SegmentedControl
+            label="Theme"
+            value={isDarkMode ? "dark" : "light"}
+            options={[
+              { value: "light", label: "Light" },
+              { value: "dark", label: "Dark" },
+            ]}
+            onChange={(value) => dispatch(setIsDarkMode(value === "dark"))}
+          />
+        </SettingRow>
+        <SettingRow
+          title="Sidebar"
+          description="Collapsed shows icons only. Tablets and larger."
+        >
+          <SegmentedControl
+            label="Sidebar"
+            value={isSidebarCollapsed ? "collapsed" : "expanded"}
+            options={[
+              { value: "expanded", label: "Expanded" },
+              { value: "collapsed", label: "Collapsed" },
+            ]}
+            onChange={(value) =>
+              dispatch(setIsSidebarCollapsed(value === "collapsed"))
+            }
+          />
+        </SettingRow>
+        <SettingRow
+          title="Products view"
+          description="How the products page lists them."
+        >
+          <SegmentedControl<ProductView>
+            label="Products view"
+            value={productView}
+            options={[
+              { value: "grid", label: "Cards" },
+              { value: "list", label: "List" },
+            ]}
+            onChange={(value) => dispatch(setProductView(value))}
+          />
+        </SettingRow>
+      </Card>
     </div>
   );
 };

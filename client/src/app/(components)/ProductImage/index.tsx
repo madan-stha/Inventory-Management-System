@@ -21,7 +21,7 @@ const ProductImage = ({
 
   return (
     <div
-      className={`${className} shrink-0 overflow-hidden rounded-md bg-green-50 flex items-center justify-center`}
+      className={`${className} shrink-0 overflow-hidden rounded-md bg-sunken flex items-center justify-center`}
     >
       {showImage ? (
         // Image URLs can point at any host, which next/image would need
@@ -35,7 +35,7 @@ const ProductImage = ({
           onError={() => setFailedSrc(src)}
         />
       ) : (
-        <Sprout className="w-1/2 h-1/2 text-green-600" aria-label={alt} />
+        <Sprout className="w-1/2 h-1/2 text-brand" aria-label={alt} />
       )}
     </div>
   );
