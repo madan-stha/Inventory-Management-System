@@ -1,10 +1,9 @@
 import type { DashboardMetrics } from "@inventory/shared";
 import Card from "@/app/(components)/Card";
-import { cssColor, type ColorToken } from "@/theme/tokens";
+import { cssColor } from "@/theme/tokens";
+import { categorySeries as series } from "@/theme/series";
 import { formatWholeCurrency } from "@/lib/currency";
 import { ChangeBadge } from "./format";
-
-const series: ColorToken[] = ["brand", "sage", "pollen", "bloom", "slate"];
 
 /** One colour each: past five categories, the smallest are added up as "Other". */
 const groupSmallest = (categories: DashboardMetrics["expensesByCategory"]) => {

@@ -35,6 +35,22 @@ const buildTheme = (mode: ThemeMode) => {
             fontSize: 12,
             fontWeight: 600,
           },
+          // Clicking a cell shouldn't leave a box around it.
+          cell: {
+            "&:focus, &:focus-within": { outline: "none" },
+          },
+          columnHeader: {
+            "&:focus, &:focus-within": { outline: "none" },
+          },
+          columnSeparator: { color: color.line },
+          row: {
+            "&:hover": { backgroundColor: color.canvas },
+            "&.Mui-selected, &.Mui-selected:hover": {
+              backgroundColor: color["brand-soft"],
+            },
+          },
+          footerContainer: { borderColor: color.line },
+          overlay: { backgroundColor: `${color.surface}b3` },
         },
       },
     },
