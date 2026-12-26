@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import type {
+  MovementQuery,
   RecordPurchaseInput,
   RecordSaleInput,
   StockAdjustmentInput,
@@ -35,10 +36,11 @@ function lineTotal(unit: Prisma.Decimal, quantity: number, label: string) {
 async function applyStockChange(tx: Tx, productId: string, change: number) {
   try {
     return await tx.products.update({
+      // Archived products can't take new stock movements.
       where:
         change < 0
-          ? { productId, stockQuantity: { gte: -change } }
-          : { productId },
+          ? { productId, deletedAt: null, stockQuantity: { gte: -change } }
+          : { productId, deletedAt: null },
       data: { stockQuantity: { increment: change } },
     });
   } catch (error) {
@@ -46,12 +48,16 @@ async function applyStockChange(tx: Tx, productId: string, change: number) {
       error instanceof Prisma.PrismaClientKnownRequestError &&
       error.code === "P2025"
     ) {
-      // No row matched: either the product doesn't exist or stock is too low.
+      // No row matched: the product doesn't exist, is archived, or stock is
+      // too low.
       const product = await tx.products.findUnique({
         where: { productId },
-        select: { stockQuantity: true },
+        select: { stockQuantity: true, deletedAt: true },
       });
       if (!product) throw new HttpError(404, "Product not found");
+      if (product.deletedAt) {
+        throw new HttpError(409, "This product is archived. Restore it first.");
+      }
       throw new HttpError(
         409,
         `Insufficient stock: ${product.stockQuantity} available, ${-change} requested`,
@@ -180,8 +186,7 @@ export async function adjustStock(input: StockAdjustmentInput) {
 
 export async function listMovements(
   productId: string,
-  page: number,
-  pageSize: number
+  { page, pageSize, type }: MovementQuery
 ) {
   const product = await prisma.products.findUnique({
     where: { productId },
@@ -189,7 +194,7 @@ export async function listMovements(
   });
   if (!product) throw new HttpError(404, "Product not found");
 
-  const where = { productId };
+  const where = { productId, type };
   const [rows, total] = await prisma.$transaction([
     prisma.stockMovements.findMany({
       where,

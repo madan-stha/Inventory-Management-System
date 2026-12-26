@@ -1,7 +1,7 @@
 import { PrismaClient } from "@prisma/client";
 import fs from "fs";
 import path from "path";
-import { generateSampleData, type SeedProduct } from "./sampleData";
+import { generateSampleData, SUPPLIERS, type SeedProduct } from "./sampleData";
 
 const prisma = new PrismaClient();
 
@@ -37,10 +37,19 @@ async function main() {
       await tx.purchases.deleteMany();
       await tx.expenses.deleteMany();
       await tx.products.deleteMany();
+      await tx.suppliers.deleteMany();
       await tx.users.deleteMany();
 
       await tx.users.createMany({ data: users });
-      await tx.products.createMany({ data: data.products });
+      await tx.suppliers.createMany({ data: SUPPLIERS });
+      const suppliers = await tx.suppliers.findMany();
+      const supplierIds = new Map(suppliers.map((s) => [s.name, s.supplierId]));
+      await tx.products.createMany({
+        data: data.products.map(({ supplierName, ...product }) => ({
+          ...product,
+          supplierId: supplierIds.get(supplierName),
+        })),
+      });
       await tx.sales.createMany({ data: data.sales });
       await tx.purchases.createMany({ data: data.purchases });
       await tx.stockMovements.createMany({ data: data.movements });
@@ -51,7 +60,7 @@ async function main() {
 
   console.info(
     `Seeded ${users.length} users, ${data.products.length} products, ` +
-      `${data.sales.length} sales, ${data.purchases.length} purchases, ` +
+      `${SUPPLIERS.length} suppliers, ${data.sales.length} sales, ${data.purchases.length} purchases, ` +
       `${data.expenses.length} expenses and ${data.movements.length} stock movements.`
   );
 }

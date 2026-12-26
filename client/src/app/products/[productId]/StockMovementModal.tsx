@@ -11,7 +11,11 @@ import {
   type AdjustmentReason,
   type FieldErrors,
 } from "@inventory/shared";
-import Header from "@/app/(components)/Header";
+import Button from "@/app/(components)/Button";
+import Dialog, { DialogBody, DialogFooter } from "@/app/(components)/Dialog";
+import Field, { controlProps, FormError } from "@/app/(components)/Field";
+import ProductImage from "@/app/(components)/ProductImage";
+import SegmentedControl from "@/app/(components)/SegmentedControl";
 import {
   Product,
   useAdjustStockMutation,
@@ -19,6 +23,7 @@ import {
   useRecordSaleMutation,
 } from "@/state/api";
 import { readApiError } from "@/lib/apiError";
+import { formatCurrency } from "@/lib/currency";
 
 export type MovementMode = "sale" | "purchase" | "adjustment";
 
@@ -108,164 +113,147 @@ const StockMovementModal = ({ mode, product, onClose }: Props) => {
     }
   };
 
-  const inputClass = (field: string) =>
-    `block w-full p-2 border-2 rounded-md ${
-      fieldErrors[field] ? "border-red-500" : "border-gray-300"
-    }`;
-  const labelClass = "block text-sm font-medium text-gray-700";
-  const fieldError = (field: string) =>
-    fieldErrors[field] ? (
-      <p id={`${field}-error`} className="mt-1 text-sm text-red-600">
-        {fieldErrors[field][0]}
-      </p>
-    ) : null;
-  const a11y = (field: string) => ({
-    "aria-invalid": Boolean(fieldErrors[field]),
-    "aria-describedby": fieldErrors[field] ? `${field}-error` : undefined,
-  });
-
+  const error = (field: string) => fieldErrors[field]?.[0];
   const amountField = mode === "sale" ? "unitPrice" : "unitCost";
+  const amountHint = mode === "sale" ? "Starts at the list price" : undefined;
+
+  // What saving would do, once the quantity makes sense.
+  const qty = toNumber(quantity);
+  const isWhole = Number.isInteger(qty) && qty > 0;
+  const isRemoval =
+    mode === "sale" || (mode === "adjustment" && direction === "remove");
+  const stockAfter = product.stockQuantity + (isRemoval ? -qty : qty);
+  const isShort = isWhole && stockAfter < 0;
+  const total = qty * toNumber(amount);
+  const quantityError = isShort
+    ? `Only ${product.stockQuantity.toLocaleString()} in stock`
+    : error("quantity");
 
   return (
-    <div
-      className="fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-20"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="movement-title"
-    >
-      <div className="relative top-20 mx-auto p-5 border w-96 max-w-[calc(100%-2rem)] shadow-lg rounded-md bg-white">
-        <div id="movement-title">
-          <Header name={titles[mode]} />
-        </div>
-        <p className="mt-1 text-sm text-gray-500">
-          {product.name} · {product.stockQuantity.toLocaleString()} in stock
-        </p>
-
-        <form onSubmit={handleSubmit} className="mt-5 space-y-3" noValidate>
-          {formError && (
-            <div
-              role="alert"
-              className="p-2 text-sm text-red-700 bg-red-50 border border-red-200 rounded-md"
-            >
-              {formError}
+    <Dialog title={titles[mode]} onClose={onClose}>
+      <form
+        onSubmit={handleSubmit}
+        className="flex min-h-0 flex-1 flex-col"
+        noValidate
+      >
+        <DialogBody>
+          <div className="flex items-center gap-3 rounded-control bg-sunken p-2.5">
+            <ProductImage src={product.imageUrl} alt="" className="h-10 w-10" />
+            <div className="min-w-0">
+              <p className="truncate font-semibold">{product.name}</p>
+              <p className="text-xs text-muted">
+                <span className="font-mono">{product.sku}</span>,{" "}
+                {product.stockQuantity.toLocaleString()} in stock
+              </p>
             </div>
-          )}
+          </div>
+          {formError && <FormError message={formError} />}
 
           {mode === "adjustment" && (
-            <fieldset>
-              <legend className={labelClass}>Change</legend>
-              <div className="mt-1 flex gap-4 text-sm text-gray-700">
-                {(["remove", "add"] as const).map((value) => (
-                  <label key={value} className="flex items-center gap-1">
-                    <input
-                      type="radio"
-                      name="direction"
-                      value={value}
-                      checked={direction === value}
-                      onChange={() => setDirection(value)}
-                    />
-                    {value === "remove" ? "Remove stock" : "Add stock"}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <SegmentedControl
+              label="Change"
+              value={direction}
+              options={[
+                { value: "remove", label: "Remove stock" },
+                { value: "add", label: "Add stock" },
+              ]}
+              onChange={setDirection}
+            />
           )}
 
-          <div>
-            <label htmlFor="quantity" className={labelClass}>
-              Quantity
-            </label>
-            <input
-              id="quantity"
-              type="number"
-              min="1"
-              step="1"
-              inputMode="numeric"
-              value={quantity}
-              onChange={(e) => setQuantity(e.target.value)}
-              className={inputClass("quantity")}
-              autoFocus
-              {...a11y("quantity")}
-            />
-            {fieldError("quantity")}
+          <div className="grid grid-cols-2 gap-4">
+            <Field id="quantity" label="Quantity" error={quantityError}>
+              <input
+                type="number"
+                min="1"
+                step="1"
+                inputMode="numeric"
+                value={quantity}
+                onChange={(e) => setQuantity(e.target.value)}
+                data-autofocus
+                {...controlProps("quantity", quantityError)}
+              />
+            </Field>
+            {mode === "adjustment" ? (
+              <Field id="reason" label="Reason" error={error("reason")}>
+                <select
+                  value={reason}
+                  onChange={(e) =>
+                    setReason(e.target.value as AdjustmentReason)
+                  }
+                  {...controlProps("reason", error("reason"))}
+                >
+                  {adjustmentReasons.map((value) => (
+                    <option key={value} value={value}>
+                      {adjustmentReasonLabels[value]}
+                    </option>
+                  ))}
+                </select>
+              </Field>
+            ) : (
+              <Field
+                id={amountField}
+                label={mode === "sale" ? "Unit price ($)" : "Unit cost ($)"}
+                hint={amountHint}
+                error={error(amountField)}
+              >
+                <input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  inputMode="decimal"
+                  value={amount}
+                  onChange={(e) => setAmount(e.target.value)}
+                  {...controlProps(amountField, error(amountField), amountHint)}
+                />
+              </Field>
+            )}
           </div>
 
-          {mode !== "adjustment" && (
-            <div>
-              <label htmlFor={amountField} className={labelClass}>
-                {mode === "sale" ? "Unit price" : "Unit cost"}
-              </label>
-              <input
-                id={amountField}
-                type="number"
-                min="0"
-                step="0.01"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-                className={inputClass(amountField)}
-                {...a11y(amountField)}
-              />
-              {fieldError(amountField)}
-            </div>
-          )}
-
-          {mode === "adjustment" && (
-            <div>
-              <label htmlFor="reason" className={labelClass}>
-                Reason
-              </label>
-              <select
-                id="reason"
-                value={reason}
-                onChange={(e) => setReason(e.target.value as AdjustmentReason)}
-                className={inputClass("reason")}
-              >
-                {adjustmentReasons.map((value) => (
-                  <option key={value} value={value}>
-                    {adjustmentReasonLabels[value]}
-                  </option>
-                ))}
-              </select>
-              {fieldError("reason")}
-            </div>
-          )}
-
-          <div>
-            <label htmlFor="note" className={labelClass}>
-              Note{" "}
-              {mode === "adjustment" && reason === "OTHER" ? "" : "(optional)"}
-            </label>
-            <textarea
-              id="note"
-              rows={2}
+          <Field
+            id="note"
+            label={
+              mode === "adjustment" && reason === "OTHER"
+                ? "Note"
+                : "Note (optional)"
+            }
+            error={error("note")}
+          >
+            <input
+              type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              className={inputClass("note")}
-              {...a11y("note")}
+              {...controlProps("note", error("note"))}
             />
-            {fieldError("note")}
-          </div>
-
-          <div className="pt-2">
-            <button
-              type="submit"
-              disabled={isSubmitting}
-              className="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-700 disabled:opacity-50"
-            >
-              {isSubmitting ? "Saving..." : "Save"}
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="ml-2 px-4 py-2 bg-gray-500 text-white rounded hover:bg-gray-700"
-            >
-              Cancel
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+          </Field>
+        </DialogBody>
+        <DialogFooter>
+          <p className="mr-auto text-[13px] text-muted" aria-live="polite">
+            {isWhole && !isShort && (
+              <>
+                Stock {product.stockQuantity.toLocaleString()} →{" "}
+                <b className="font-semibold text-ink">
+                  {stockAfter.toLocaleString()}
+                </b>
+                {mode !== "adjustment" && total >= 0 && (
+                  <>, total {formatCurrency(total)}</>
+                )}
+              </>
+            )}
+          </p>
+          <Button variant="ghost" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={isSubmitting || isShort}
+          >
+            {isSubmitting ? "Saving..." : titles[mode]}
+          </Button>
+        </DialogFooter>
+      </form>
+    </Dialog>
   );
 };
 

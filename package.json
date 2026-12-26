@@ -34,5 +34,8 @@
       "prettier --write"
     ],
     "*.{json,md,css,yml,yaml}": "prettier --write"
+  },
+  "engines": {
+    "node": "22.x || 24.x"
   }
 }

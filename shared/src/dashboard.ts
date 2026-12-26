@@ -49,19 +49,33 @@ export interface DashboardMetrics {
     unitsPurchased: Kpi;
     expenses: Kpi;
   };
-  salesSeries: { date: string; revenue: number; units: number }[];
+  salesSeries: {
+    date: string;
+    revenue: number;
+    sales: number;
+    units: number;
+  }[];
+  /** Has the same dates as salesSeries. */
   purchaseSeries: { date: string; total: number }[];
   expensesByCategory: { category: string; amount: number }[];
   popularProducts: {
     productId: string;
+    sku: string;
     name: string;
+    imageUrl: string | null;
     price: number;
     rating: number | null;
     stockQuantity: number;
     unitsSold: number;
     revenue: number;
   }[];
-  inventory: { stockValue: number; productCount: number; outOfStock: number };
+  /** Active products only. lowStock counts products at or below their reorder level. */
+  inventory: {
+    stockValue: number;
+    productCount: number;
+    outOfStock: number;
+    lowStock: number;
+  };
 }
 
 export interface Expense {

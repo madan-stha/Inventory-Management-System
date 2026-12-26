@@ -1,4 +1,4 @@
-# EdStock: Inventory Management System
+# Rootstock: Inventory Management System
 
 A full-stack inventory dashboard for tracking products, stock levels, sales, purchases and expenses.
 
@@ -11,9 +11,9 @@ A full-stack inventory dashboard for tracking products, stock levels, sales, pur
 | Page               | What it shows                                                                                                                                                             |
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Dashboard**      | Revenue, sales, units, purchases and expenses for the last 7/30/90 days or 12 months, each compared with the previous period; popular products by units sold; stock value |
-| **Inventory**      | Every product in a sortable, filterable data grid                                                                                                                         |
-| **Products**       | Product cards with search and paging, and a form to create products                                                                                                       |
-| **Product detail** | Record sales, purchases and stock adjustments; full stock history (audit trail)                                                                                           |
+| **Inventory**      | Every product in a server-paginated, sortable data grid with SKU, category, supplier and stock status; filter by low stock or show archived products                      |
+| **Products**       | Product cards with image, SKU, category and stock badge; search by name or SKU, filter by category or low stock; create products                                          |
+| **Product detail** | Edit, archive and restore; record sales, purchases and stock adjustments; full stock history (audit trail)                                                                |
 | **Users**          | User list in a data grid                                                                                                                                                  |
 | **Expenses**       | Expenses by category, with category and date filters and a pie chart                                                                                                      |
 | **Settings**       | Profile and preference toggles (UI only for now)                                                                                                                          |
@@ -55,7 +55,7 @@ Open http://localhost:3000. The API is at http://localhost:8000. Data is kept in
 
 ### Option B: Run locally
 
-Requires Node.js 20.9 or newer (Next.js 16 needs it) and a Postgres database.
+Requires Node.js 22 or 24 and a Postgres database.
 
 **1. Install dependencies** from the repository root. This installs all three workspaces and builds `shared/`:
 
@@ -120,19 +120,24 @@ npm run dev
 
 Base URL: `http://localhost:8000`
 
-| Method | Path                             | Description                                                                               |
-| ------ | -------------------------------- | ----------------------------------------------------------------------------------------- |
-| `GET`  | `/health`                        | Liveness check; also confirms the database is reachable                                   |
-| `GET`  | `/dashboard`                     | Computed KPIs, charts and popular products (`range`: `7d`, `30d` (default), `90d`, `12m`) |
-| `GET`  | `/products`                      | List products: paginated, sortable, with case-insensitive name search                     |
-| `POST` | `/products`                      | Create a product                                                                          |
-| `GET`  | `/products/:productId`           | One product                                                                               |
-| `GET`  | `/products/:productId/movements` | Stock history, newest first (`page`, `pageSize`)                                          |
-| `POST` | `/sales`                         | Record a sale: stock goes down                                                            |
-| `POST` | `/purchases`                     | Record a purchase: stock goes up                                                          |
-| `POST` | `/stock-adjustments`             | Manual correction with a reason (count correction, return, damaged, lost, other)          |
-| `GET`  | `/users`                         | List users                                                                                |
-| `GET`  | `/expenses`                      | All expenses, newest first                                                                |
+| Method   | Path                             | Description                                                                                           |
+| -------- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET`    | `/health`                        | Liveness check; also confirms the database is reachable                                               |
+| `GET`    | `/dashboard`                     | Computed KPIs, charts and popular products (`range`: `7d`, `30d` (default), `90d`, `12m`)             |
+| `GET`    | `/products`                      | List products: paginated, sortable, searchable by name or SKU, filterable (see below)                 |
+| `POST`   | `/products`                      | Create a product                                                                                      |
+| `GET`    | `/products/:productId`           | One product, with its supplier                                                                        |
+| `PATCH`  | `/products/:productId`           | Edit name, SKU, price, category, supplier, reorder level, rating or image. Stock can't be edited here |
+| `DELETE` | `/products/:productId`           | Archive (soft delete): hidden from lists, no new stock movements, history kept                        |
+| `POST`   | `/products/:productId/restore`   | Restore an archived product                                                                           |
+| `GET`    | `/products/categories`           | Categories in use                                                                                     |
+| `GET`    | `/suppliers`                     | Suppliers                                                                                             |
+| `GET`    | `/products/:productId/movements` | Stock history, newest first (`page`, `pageSize`)                                                      |
+| `POST`   | `/sales`                         | Record a sale: stock goes down                                                                        |
+| `POST`   | `/purchases`                     | Record a purchase: stock goes up                                                                      |
+| `POST`   | `/stock-adjustments`             | Manual correction with a reason (count correction, return, damaged, lost, other)                      |
+| `GET`    | `/users`                         | List users                                                                                            |
+| `GET`    | `/expenses`                      | All expenses, newest first                                                                            |
 
 ### List products
 
@@ -140,13 +145,16 @@ Base URL: `http://localhost:8000`
 GET /products?search=phlox&page=1&pageSize=20&sortBy=price&sortOrder=desc
 ```
 
-| Parameter   | Default | Rules                                                            |
-| ----------- | ------- | ---------------------------------------------------------------- |
-| `search`    | none    | Case-insensitive match on the product name, up to 100 characters |
-| `page`      | `1`     | 1 or more                                                        |
-| `pageSize`  | `20`    | 1–100                                                            |
-| `sortBy`    | `name`  | `name`, `price`, `rating` or `stockQuantity`                     |
-| `sortOrder` | `asc`   | `asc` or `desc`                                                  |
+| Parameter   | Default  | Rules                                                                   |
+| ----------- | -------- | ----------------------------------------------------------------------- |
+| `search`    | none     | Case-insensitive match on the product name or SKU, up to 100 characters |
+| `category`  | none     | Exact category, case-insensitive                                        |
+| `status`    | `active` | `active`, `archived` or `all`                                           |
+| `lowStock`  | none     | `true`: only products at or below their reorder level                   |
+| `page`      | `1`      | 1 or more                                                               |
+| `pageSize`  | `20`     | 1–100                                                                   |
+| `sortBy`    | `name`   | `name`, `sku`, `price`, `rating` or `stockQuantity`                     |
+| `sortOrder` | `asc`    | `asc` or `desc`                                                         |
 
 ```json
 { "items": [ ... ], "total": 35, "page": 1, "pageSize": 20, "totalPages": 2 }
@@ -160,18 +168,35 @@ Money values are stored as exact `DECIMAL(12,2)` in Postgres and returned as JSO
 POST /products
 Content-Type: application/json
 
-{ "name": "Desk Lamp", "price": 24.99, "stockQuantity": 40, "rating": 4.5 }
+{
+  "name": "Desert Marigold",
+  "price": 24.99,
+  "stockQuantity": 40,
+  "sku": "PLT-0100",
+  "category": "Wildflowers",
+  "reorderLevel": 15,
+  "imageUrl": "https://example.com/desert-marigold.jpg"
+}
 ```
 
-| Field           | Type    | Rules                                            |
-| --------------- | ------- | ------------------------------------------------ |
-| `name`          | string  | Required, 1–200 characters, trimmed              |
-| `price`         | number  | 0 to 1,000,000                                   |
-| `stockQuantity` | integer | 0 or more                                        |
-| `rating`        | number  | Optional, 0–5                                    |
-| `productId`     | string  | Optional; the server generates a UUID if omitted |
+| Field           | Type    | Rules                                                                                  |
+| --------------- | ------- | -------------------------------------------------------------------------------------- |
+| `name`          | string  | Required, 1–200 characters, trimmed                                                    |
+| `price`         | number  | 0 to 1,000,000                                                                         |
+| `stockQuantity` | integer | Opening stock, 0 or more; recorded in the history as "Opening stock"                   |
+| `sku`           | string  | Optional, unique, letters/numbers/`.`/`-`/`_`, stored upper-case; generated if omitted |
+| `category`      | string  | Optional, up to 60 characters                                                          |
+| `supplierId`    | string  | Optional; must be an existing supplier                                                 |
+| `reorderLevel`  | integer | Default 10; at or below this the product counts as low stock                           |
+| `imageUrl`      | string  | Optional http(s) URL                                                                   |
+| `rating`        | number  | Optional, 0–5                                                                          |
+| `productId`     | string  | Optional; the server generates a UUID if omitted                                       |
 
-Returns `201` with the created product.
+Returns `201` with the created product. After that, stock only changes through sales, purchases and adjustments, so every change is in the history. A duplicate SKU returns `409` with the error attached to the `sku` field.
+
+### Low stock
+
+A product is low on stock when `stockQuantity <= reorderLevel`. The bell in the header lists those products (emptiest first), the dashboard counts them, and the Products and Inventory pages can filter to them.
 
 ### Stock movements
 
@@ -199,7 +224,7 @@ Content-Type: application/json
 
 ### Sample data
 
-`npm run seed` keeps the product catalogue and users from `prisma/seedData`, then simulates two years of trading up to today (`prisma/sampleData.ts`): weekday and weekend sales with a few best sellers, restocking purchases when stock runs low, and monthly salaries, office and professional costs. Every sale and purchase gets its stock movement, so product histories and stock levels agree. The random generator has a fixed seed, so the data has the same shape on every run; only the dates follow the current day.
+`npm run seed` keeps the product catalogue and users from `prisma/seedData`, adds five suppliers, SKUs, categories and reorder levels, then simulates two years of trading up to today (`prisma/sampleData.ts`): weekday and weekend sales with a few best sellers, restocking purchases when stock runs low, and monthly salaries, office and professional costs. One supplier has missed its deliveries for the last two months, so a few products are low or out of stock. Every history starts with an opening-stock entry and every sale and purchase has its stock movement, so product histories and stock levels agree. The random generator has a fixed seed, so the data has the same shape on every run; only the dates follow the current day.
 
 ### Errors
 
@@ -221,8 +246,8 @@ Every error response is JSON with a `message`, plus `details` when there is more
 
 ## Known limitations
 
-- There is no reorder level per product yet, so the dashboard counts only out-of-stock products, not low-stock ones.
-- The header search, notification badge and Settings page are placeholders.
+- Suppliers can be picked on a product but not yet managed in the app (that comes with purchase orders).
+- The header search and Settings page are placeholders.
 
 These and the rest of the planned work are tracked in [ROADMAP.md](ROADMAP.md).
 

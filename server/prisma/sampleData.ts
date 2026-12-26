@@ -16,7 +16,38 @@ export interface SeedProduct {
 
 const DAYS = 730;
 const DAY_MS = 24 * 60 * 60 * 1000;
-const REORDER_POINT = 20;
+
+export const SUPPLIERS = [
+  {
+    name: "Greenleaf Growers",
+    email: "orders@greenleaf.example",
+    phone: "+1 555 0101",
+  },
+  {
+    name: "Prairie Seed Co.",
+    email: "sales@prairieseed.example",
+    phone: "+1 555 0102",
+  },
+  {
+    name: "Coastal Nursery Supply",
+    email: "hello@coastalnursery.example",
+    phone: "+1 555 0103",
+  },
+  {
+    name: "Highland Botanicals",
+    email: "trade@highland.example",
+    phone: "+1 555 0104",
+  },
+  { name: "Desert Bloom Wholesale", email: null, phone: "+1 555 0105" },
+];
+
+const CATEGORIES = [
+  "Perennials",
+  "Shrubs",
+  "Wildflowers",
+  "Grasses & Ferns",
+  "Succulents",
+];
 
 // Small deterministic PRNG (mulberry32).
 function createRandom(seed: number) {
@@ -59,8 +90,12 @@ export function generateSampleData(products: SeedProduct[], now = new Date()) {
   // Some products sell far more than others: shuffle, then give a falling weight.
   const order = products.map((_, i) => i).sort(() => random() - 0.5);
   const weights = new Array<number>(products.length);
+  // Suppliers by sales rank; the last (late) one gets the best seller.
+  const supplierIndex = new Array<number>(products.length);
   order.forEach((productIndex, rank) => {
     weights[productIndex] = 1 / Math.pow(rank + 1, 0.9);
+    supplierIndex[productIndex] =
+      SUPPLIERS.length - 1 - (rank % SUPPLIERS.length);
   });
   const totalWeight = weights.reduce((a, b) => a + b, 0);
   const pickProduct = () => {
@@ -74,8 +109,20 @@ export function generateSampleData(products: SeedProduct[], now = new Date()) {
 
   const state = products.map((product) => ({
     stock: intBetween(30, 90),
+    reorderLevel: 5 * intBetween(3, 8),
     unitCost: round2(product.price * between(0.55, 0.7)),
     restockDay: null as number | null,
+  }));
+
+  // Every history starts with the opening stock, so it adds up from zero.
+  const openingTime = new Date(firstDay + 7 * 3600 * 1000);
+  const movementsStart = state.map((s, i) => ({
+    productId: products[i].productId,
+    type: "ADJUSTMENT" as const,
+    reason: "OPENING_STOCK",
+    quantityChange: s.stock,
+    stockAfter: s.stock,
+    createdAt: openingTime,
   }));
 
   const sales: {
@@ -96,13 +143,14 @@ export function generateSampleData(products: SeedProduct[], now = new Date()) {
   }[] = [];
   const movements: {
     productId: string;
-    type: "SALE" | "PURCHASE";
+    type: "SALE" | "PURCHASE" | "ADJUSTMENT";
+    reason?: string;
     quantityChange: number;
     stockAfter: number;
     saleId?: string;
     purchaseId?: string;
     createdAt: Date;
-  }[] = [];
+  }[] = [...movementsStart];
   const expenses: {
     expenseId: string;
     category: string;
@@ -123,6 +171,11 @@ export function generateSampleData(products: SeedProduct[], now = new Date()) {
     // Deliveries arrive in the morning, before the shop opens.
     state.forEach((s, i) => {
       if (s.restockDay !== day || lastHour < 9) return;
+      // The last supplier has missed its deliveries for the past two months, so
+      // some of its products are running low: something for the alerts.
+      if (supplierIndex[i] === SUPPLIERS.length - 1 && day >= DAYS - 60) {
+        return;
+      }
       const quantity = intBetween(60, 160);
       const purchaseId = randomUUID();
       const timestamp = at(dayStart, 8, 9);
@@ -184,8 +237,8 @@ export function generateSampleData(products: SeedProduct[], now = new Date()) {
 
     // Reorder anything running low; it arrives a few days later.
     state.forEach((s) => {
-      if (s.stock < REORDER_POINT && s.restockDay === null) {
-        s.restockDay = day + intBetween(2, 6);
+      if (s.stock <= s.reorderLevel && s.restockDay === null) {
+        s.restockDay = day + intBetween(5, 14); // supplier lead time
       }
     });
 
@@ -214,6 +267,11 @@ export function generateSampleData(products: SeedProduct[], now = new Date()) {
       price: product.price,
       rating: product.rating ?? null,
       stockQuantity: state[i].stock,
+      reorderLevel: state[i].reorderLevel,
+      sku: `PLT-${String(i + 1).padStart(4, "0")}`,
+      category: CATEGORIES[i % CATEGORIES.length],
+      supplierName: SUPPLIERS[supplierIndex[i]].name,
+      createdAt: openingTime,
     })),
     sales,
     purchases,

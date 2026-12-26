@@ -27,14 +27,33 @@ const toHttp = (err: unknown): { status: number; body: ErrorBody } => {
 
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     switch (err.code) {
-      case "P2002":
+      case "P2002": {
+        // Unique constraint, e.g. a product SKU: report it against the field
+        // so forms can show it next to the input.
+        const fields = Array.isArray(err.meta?.target)
+          ? (err.meta.target as string[])
+          : [];
+        const label = (field: string) =>
+          field === "sku" ? "This SKU" : `This ${field}`;
         return {
           status: 409,
           body: {
-            message: "A record with this value already exists",
-            details: { fields: err.meta?.target },
+            message:
+              fields.length === 1
+                ? `${label(fields[0])} is already in use`
+                : "A record with this value already exists",
+            details: {
+              fields,
+              fieldErrors: Object.fromEntries(
+                fields.map((field) => [
+                  field,
+                  [`${label(field)} is already in use`],
+                ])
+              ),
+            },
           },
         };
+      }
       case "P2025":
         return { status: 404, body: { message: "Record not found" } };
       case "P2020":

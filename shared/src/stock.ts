@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { paginationQuerySchema } from "./pagination";
 
 const MAX_QUANTITY = 1_000_000;
 const MAX_MONEY = 1_000_000;
@@ -74,6 +75,12 @@ export const adjustmentReasonLabels: Record<AdjustmentReason, string> = {
 };
 
 /** Manual stock change, positive or negative, with a reason. */
+/** Labels for every movement reason, including ones the system records. */
+export const movementReasonLabels: Record<string, string> = {
+  ...adjustmentReasonLabels,
+  OPENING_STOCK: "Opening stock",
+};
+
 export const stockAdjustmentSchema = z
   .object({
     productId,
@@ -96,6 +103,16 @@ export type StockAdjustmentInput = z.infer<typeof stockAdjustmentSchema>;
 
 export const movementTypes = ["SALE", "PURCHASE", "ADJUSTMENT"] as const;
 export type MovementType = (typeof movementTypes)[number];
+
+export const movementQuerySchema = paginationQuerySchema.extend({
+  type: z
+    .enum(movementTypes, {
+      error: `type must be one of: ${movementTypes.join(", ")}`,
+    })
+    .optional(),
+});
+export type MovementQuery = z.infer<typeof movementQuerySchema>;
+export type MovementQueryInput = z.input<typeof movementQuerySchema>;
 
 /** A stock movement as the API returns it. */
 export interface StockMovement {

@@ -1,78 +1,136 @@
 "use client";
-import { Bell, Menu, Moon, Settings, Sun, User } from "lucide-react";
+
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
-import React from "react";
+import { useRouter } from "next/navigation";
+import { Moon, PanelLeft, Search, Sun, X } from "lucide-react";
 import { setIsDarkMode, setIsSidebarCollapsed } from "@/state";
 import { useAppDispatch, useAppSelector } from "@/app/redux";
+import Logo from "@/app/(components)/Logo";
+import LowStockBell from "@/app/(components)/LowStockBell";
+import Breadcrumbs from "./Breadcrumbs";
+
+const iconButton =
+  "flex h-10 w-10 shrink-0 items-center justify-center rounded-control text-muted hover:bg-sunken hover:text-ink";
 
 const Navbar = () => {
   const dispatch = useAppDispatch();
-  const isSidebarCollapsed = useAppSelector(
-    (state) => state.global.isSidebarCollapsed
+  const router = useRouter();
+  const { isSidebarCollapsed, isDarkMode } = useAppSelector(
+    (state) => state.global
   );
+  const searchRef = useRef<HTMLInputElement>(null);
+  // Phones only: the field replaces the rest of the header while it's open.
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
 
-  const isDarkMode = useAppSelector((state) => state.global.isDarkMode);
+  // Cmd+K / Ctrl+K jumps to the search field.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setIsSearchOpen(true);
+        searchRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, []);
 
-  const toggleDarkMode = () => {
-    dispatch(setIsDarkMode(!isDarkMode));
+  useEffect(() => {
+    if (isSearchOpen) searchRef.current?.focus();
+  }, [isSearchOpen]);
+
+  const handleSearch = (e: FormEvent) => {
+    e.preventDefault();
+    const term = searchRef.current?.value.trim();
+    router.push(
+      term ? `/products?search=${encodeURIComponent(term)}` : "/products"
+    );
+    setIsSearchOpen(false);
+    searchRef.current?.blur();
   };
-  const toggleSidebar = () => {
-    dispatch(setIsSidebarCollapsed(!isSidebarCollapsed));
-  };
+
+  const hiddenBySearch = isSearchOpen ? "hidden md:flex" : "flex";
 
   return (
-    <div className="flex justify-between items-center w-full mb-7">
-      {/* LEFT SIDE */}
-      <div className="flex justify-between items-center gap-5">
-        <button
-          className="px-3 py-3 bg-gray-100 rounded-full hover:bg-blue-100"
-          onClick={toggleSidebar}
-        >
-          <Menu className="w-4 h-4" />
-        </button>
-        <div className="relative">
-          <input
-            type="search"
-            placeholder="Start type to search gorups & products"
-            className="pl-10 pr-4 py-2 w-50 md:w-60 border-2 border-gray-300 bg-white rounded-lg focus:outline-none focus:border-blue-500"
-          />
-          <div className="absolute inset-y-0 pl-3 flex items-center pointer-events-none">
-            <Bell className="text-gray-500" size={20} />
-          </div>
-        </div>
-      </div>
+    <header className="sticky top-0 z-20 flex h-[60px] items-center gap-2 border-b border-line bg-surface px-4 md:px-5">
+      <button
+        type="button"
+        onClick={() => dispatch(setIsSidebarCollapsed(!isSidebarCollapsed))}
+        aria-label={isSidebarCollapsed ? "Expand sidebar" : "Collapse sidebar"}
+        className={`${iconButton} hidden lg:!flex`}
+      >
+        <PanelLeft className="h-[18px] w-[18px]" aria-hidden />
+      </button>
+      <Link
+        href="/dashboard"
+        className={`${hiddenBySearch} items-center gap-2.5 md:!hidden`}
+      >
+        <Logo className="h-7 w-7" />
+        <span className="font-display text-lg font-semibold">Rootstock</span>
+      </Link>
+      <Breadcrumbs />
 
-      {/* RIGHT SIDE */}
-      <div className="flex justify-between items-center gap-5">
-        <div className="hidden md:flex justify-between items-center gap-5">
-          <div className="">
-            <button onClick={toggleDarkMode}>
-              {isDarkMode ? (
-                <Sun className="cursor-pointer text-gray-500" size={24} />
-              ) : (
-                <Moon className="cursor-pointer text-gray-500" size={24} />
-              )}
-            </button>
-          </div>
-          <div className="relative">
-            <Bell className="cursor-pointer text-gray-500" size={24} />
-            <span className="absolute -top-2 -right-2 inline-flex items-center justify-center px-[0.4rem] py-1 text-xs font-semibold leading-none text-red-100 bg-red-400 rounded-full">
-              3
-            </span>
-          </div>
-          <hr className="w-0 h-7 border border-solid border-l border-gray-300 mx-3" />
-          <div className="flex items-center gap-3 cursor-pointer">
-            <div className="w-9 h-9">
-              <User className="cursor-pointer text-gray-500" size={24} />
-            </div>
-            <span className="font-semibold">Madan</span>
-          </div>
-        </div>
-        <Link href="/settings">
-          <Settings className="cursor-pointer text-gray-500" />
-        </Link>
+      <form
+        role="search"
+        onSubmit={handleSearch}
+        className={`${
+          isSearchOpen ? "flex" : "hidden md:flex"
+        } relative ml-auto w-full items-center md:max-w-xs`}
+      >
+        <Search
+          className="pointer-events-none absolute left-3 h-4 w-4 text-faint"
+          aria-hidden
+        />
+        <input
+          ref={searchRef}
+          type="search"
+          aria-label="Search products or SKUs"
+          placeholder="Search products or SKUs"
+          className="h-10 w-full rounded-control border border-line bg-canvas pl-9 pr-3 text-base placeholder:text-faint md:pr-12 md:text-sm"
+        />
+        <kbd
+          className="pointer-events-none absolute right-2.5 hidden rounded border border-line bg-surface px-1.5 font-mono text-xs text-muted md:block"
+          aria-hidden
+        >
+          ⌘K
+        </kbd>
+      </form>
+      {isSearchOpen && (
+        <button
+          type="button"
+          onClick={() => setIsSearchOpen(false)}
+          aria-label="Close search"
+          className={`${iconButton} md:!hidden`}
+        >
+          <X className="h-5 w-5" aria-hidden />
+        </button>
+      )}
+
+      <div className={`${hiddenBySearch} ml-auto items-center gap-1 md:ml-2`}>
+        <button
+          type="button"
+          onClick={() => setIsSearchOpen(true)}
+          aria-label="Search"
+          className={`${iconButton} md:!hidden`}
+        >
+          <Search className="h-5 w-5" aria-hidden />
+        </button>
+        <LowStockBell buttonClass={iconButton} />
+        <button
+          type="button"
+          onClick={() => dispatch(setIsDarkMode(!isDarkMode))}
+          aria-label={isDarkMode ? "Use light theme" : "Use dark theme"}
+          className={iconButton}
+        >
+          {isDarkMode ? (
+            <Sun className="h-[18px] w-[18px]" aria-hidden />
+          ) : (
+            <Moon className="h-[18px] w-[18px]" aria-hidden />
+          )}
+        </button>
       </div>
-    </div>
+    </header>
   );
 };
 
