@@ -7,8 +7,15 @@ import {
   Users,
   type LucideIcon,
 } from "lucide-react";
+import { hasRole, type Role } from "@inventory/shared";
 
-export type NavItem = { href: string; label: string; icon: LucideIcon };
+export type NavItem = {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+  /** Hidden from users below this role. */
+  minimumRole?: Role;
+};
 
 const dashboard = {
   href: "/dashboard",
@@ -18,7 +25,12 @@ const dashboard = {
 const products = { href: "/products", label: "Products", icon: Sprout };
 const inventory = { href: "/inventory", label: "Inventory", icon: Table2 };
 const expenses = { href: "/expenses", label: "Expenses", icon: Receipt };
-const users = { href: "/users", label: "Users", icon: Users };
+const users: NavItem = {
+  href: "/users",
+  label: "Users",
+  icon: Users,
+  minimumRole: "ADMIN",
+};
 const settings = {
   href: "/settings",
   label: "Settings",
@@ -35,6 +47,9 @@ export const navGroups: { label: string; items: NavItem[] }[] = [
 /** Phones: the first three get a tab, the rest sit behind "More". */
 export const primaryTabs: NavItem[] = [dashboard, products, inventory];
 export const moreTabs: NavItem[] = [expenses, users, settings];
+
+export const visibleTo = (role: Role) => (item: NavItem) =>
+  !item.minimumRole || hasRole(role, item.minimumRole);
 
 /** True on the item's page and anything below it; "/" shows the dashboard. */
 export const isActivePath = (pathname: string, href: string) =>

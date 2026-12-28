@@ -11,6 +11,7 @@ import { inputClass } from "@/app/(components)/Field";
 import Header from "@/app/(components)/Header";
 import Pagination from "@/app/(components)/Pagination";
 import Skeleton from "@/app/(components)/Skeleton";
+import { useHasRole } from "@/lib/useCurrentUser";
 import { setProductView, type ProductView } from "@/state";
 import {
   useGetCategoriesQuery,
@@ -47,6 +48,7 @@ const noFilters: Filters = {
 const Products = ({ initialSearch }: { initialSearch: string }) => {
   const router = useRouter();
   const dispatch = useAppDispatch();
+  const canManage = useHasRole("MANAGER");
   const view = useAppSelector((state) => state.global.productView);
   const [isCreating, setIsCreating] = useState(false);
   const [page, setPage] = useState(1);
@@ -91,10 +93,12 @@ const Products = ({ initialSearch }: { initialSearch: string }) => {
               }${isFiltered ? " match" : ""}`}
           </p>
         </div>
-        <Button variant="primary" onClick={() => setIsCreating(true)}>
-          <Plus className="h-4 w-4" aria-hidden />
-          New product
-        </Button>
+        {canManage && (
+          <Button variant="primary" onClick={() => setIsCreating(true)}>
+            <Plus className="h-4 w-4" aria-hidden />
+            New product
+          </Button>
+        )}
       </div>
 
       {/* FILTERS */}
@@ -220,13 +224,19 @@ const Products = ({ initialSearch }: { initialSearch: string }) => {
           <p className="mb-5 mt-1 text-muted">
             {isFiltered
               ? "Try another name or SKU, or clear the filters."
-              : "Add the first one to start tracking its stock."}
+              : canManage
+                ? "Add the first one to start tracking its stock."
+                : "A manager can add the first one."}
           </p>
-          <Button
-            onClick={() => (isFiltered ? clearFilters() : setIsCreating(true))}
-          >
-            {isFiltered ? "Clear filters" : "New product"}
-          </Button>
+          {(isFiltered || canManage) && (
+            <Button
+              onClick={() =>
+                isFiltered ? clearFilters() : setIsCreating(true)
+              }
+            >
+              {isFiltered ? "Clear filters" : "New product"}
+            </Button>
+          )}
         </div>
       ) : (
         <div

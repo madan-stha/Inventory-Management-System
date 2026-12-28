@@ -70,6 +70,12 @@ const columns: GridColDef<StockMovement>[] = [
     valueFormatter: formatAmount,
   },
   {
+    field: "performedBy",
+    headerName: "By",
+    width: 130,
+    valueGetter: (_value, row) => row.performedBy?.name ?? "",
+  },
+  {
     field: "reason",
     headerName: "Details",
     flex: 1,

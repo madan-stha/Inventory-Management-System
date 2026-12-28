@@ -9,6 +9,7 @@ import type {
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 import { HttpError } from "../lib/httpError";
+import { currentUser } from "../middleware/auth";
 
 // Request data below has already been checked by the validate() middleware.
 
@@ -147,6 +148,7 @@ export const createProduct = asyncHandler(async (req, res) => {
           reason: "OPENING_STOCK",
           quantityChange: stockQuantity,
           stockAfter: stockQuantity,
+          performedBy: currentUser(res).userId,
         },
       });
     }

@@ -15,10 +15,9 @@ COPY client/package.json client/
 RUN npm pkg delete scripts.prepare scripts.postinstall \
  && npm ci -w @inventory/shared -w client
 
-# NEXT_PUBLIC_* values are inlined into the browser bundle at build time.
-# The browser calls the API from the host, hence localhost.
-ARG NEXT_PUBLIC_API_BASE_URL=http://localhost:8000
-ENV NEXT_PUBLIC_API_BASE_URL=$NEXT_PUBLIC_API_BASE_URL
+# Where the client's server forwards /api requests. Fixed at build time.
+ARG API_URL=http://localhost:8000
+ENV API_URL=$API_URL
 
 COPY shared shared
 COPY client client

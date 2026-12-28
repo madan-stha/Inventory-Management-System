@@ -9,10 +9,35 @@ datasource db {
 
 // Money is stored as DECIMAL(12,2): exact to the cent, up to 9,999,999,999.99.
 
+// Least to most access.
+enum Role {
+  STAFF
+  MANAGER
+  ADMIN
+}
+
 model Users {
-  userId String @id
-  name   String
-  email  String
+  userId       String           @id
+  name         String
+  email        String           @unique // lower-case; used to sign in
+  role         Role             @default(STAFF)
+  passwordHash String? // null until an admin sets one: can't sign in
+  isActive     Boolean          @default(true)
+  createdAt    DateTime         @default(now())
+  sessions     Sessions[]
+  movements    StockMovements[]
+}
+
+// One row per signed-in browser. Only a hash of the cookie is stored.
+model Sessions {
+  tokenHash String   @id
+  userId    String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+  user      Users    @relation(fields: [userId], references: [userId], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
 }
 
 model Suppliers {
@@ -91,13 +116,14 @@ model StockMovements {
   stockAfter     Int
   reason         String? // adjustments only, e.g. COUNT_CORRECTION
   note           String?
-  performedBy    String? // user id, once authentication exists
+  performedBy    String? // null for the sample data
   saleId         String?      @unique
   purchaseId     String?      @unique
   createdAt      DateTime     @default(now())
   product        Products     @relation(fields: [productId], references: [productId])
   sale           Sales?       @relation(fields: [saleId], references: [saleId])
   purchase       Purchases?   @relation(fields: [purchaseId], references: [purchaseId])
+  user           Users?       @relation(fields: [performedBy], references: [userId])
 
   @@index([productId, createdAt])
   @@index([createdAt])

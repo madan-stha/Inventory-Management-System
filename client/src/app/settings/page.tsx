@@ -1,6 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
+import { roleLabels } from "@inventory/shared";
 import Header from "@/app/(components)/Header";
 import Card from "@/app/(components)/Card";
 import SegmentedControl from "@/app/(components)/SegmentedControl";
@@ -11,6 +12,8 @@ import {
   setProductView,
   type ProductView,
 } from "@/state";
+import { useCurrentUser } from "@/lib/useCurrentUser";
+import PasswordForm from "./PasswordForm";
 
 const SettingRow = ({
   title,
@@ -32,6 +35,7 @@ const SettingRow = ({
 
 const Settings = () => {
   const dispatch = useAppDispatch();
+  const user = useCurrentUser();
   const { isDarkMode, isSidebarCollapsed, productView } = useAppSelector(
     (state) => state.global
   );
@@ -40,12 +44,21 @@ const Settings = () => {
     <div className="flex max-w-3xl flex-col gap-5">
       <div>
         <Header name="Settings" />
-        <p className="mt-1 text-muted">
-          Saved in this browser and applied straight away.
-        </p>
       </div>
 
-      <Card title="Appearance">
+      {user && (
+        <Card title="Account">
+          <SettingRow title={user.name} description={user.email}>
+            <p className="sm:text-right">{roleLabels[user.role]}</p>
+          </SettingRow>
+          <PasswordForm />
+        </Card>
+      )}
+
+      <Card
+        title="Appearance"
+        aside={<span className="text-muted">Saved in this browser</span>}
+      >
         <SettingRow title="Theme" description="Applies to every page.">
           <SegmentedControl
             label="Theme"
