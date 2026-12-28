@@ -111,6 +111,16 @@ npx playwright install chromium && npm run test:e2e
 
 Both use a separate database that is **emptied on every run**: the one in `server/.env` with `_test` added to its name, created if it's missing. Set `TEST_DATABASE_URL` to use another; its name must also end in `_test`. Run them one after the other, not together.
 
+## Deployment
+
+The client runs on Vercel, the API on Render and the database on Neon. **There is no login yet, so anyone can change the data: only deploy the sample data.**
+
+1. **Neon:** create a project in the Frankfurt region and copy the **direct** connection string (turn connection pooling off).
+2. **Render:** create a Blueprint from this repository. It reads [`render.yaml`](render.yaml) and asks for `DATABASE_URL`: paste the Neon string. The first start creates the tables and loads the sample data.
+3. **Vercel:** set `NEXT_PUBLIC_API_BASE_URL` to the Render address, without a slash at the end, and redeploy. It's built into the client, so changing it always needs a new deployment.
+
+After that, Render and Vercel deploy every change to `main`; Render waits for CI to pass first.
+
 ## Environment variables
 
 | File                | Variable                   | Example                                                    | Purpose                                   |

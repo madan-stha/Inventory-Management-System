@@ -70,3 +70,22 @@ jobs:
             playwright-report
             test-results
           retention-days: 7
+
+  server-image:
+    name: Server image
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      # Builds and starts Postgres and the API as they run in production,
+      # and waits until the API is healthy.
+      - run: docker compose up --build --wait --wait-timeout 180 server
+      - name: Check the sample data loaded
+        run: curl -fsS "http://localhost:8000/products?pageSize=1" | jq -e '.total > 0'
+      - name: Check a restart keeps the data
+        run: |
+          docker compose restart server
+          docker compose up --wait --wait-timeout 60 server
+          docker compose logs server | grep "skipping seed"
+      - if: failure()
+        run: docker compose logs
