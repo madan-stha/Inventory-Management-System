@@ -38,9 +38,10 @@ async function main() {
       await tx.expenses.deleteMany();
       await tx.products.deleteMany();
       await tx.suppliers.deleteMany();
-      await tx.users.deleteMany();
+      // Accounts that can sign in are kept.
+      await tx.users.deleteMany({ where: { passwordHash: null } });
 
-      await tx.users.createMany({ data: users });
+      await tx.users.createMany({ data: users, skipDuplicates: true });
       await tx.suppliers.createMany({ data: SUPPLIERS });
       const suppliers = await tx.suppliers.findMany();
       const supplierIds = new Map(suppliers.map((s) => [s.name, s.supplierId]));

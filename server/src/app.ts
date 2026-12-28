@@ -1,11 +1,12 @@
 import express from "express";
-import cors from "cors";
 import helmet from "helmet";
 import morgan from "morgan";
 import { prisma } from "./lib/prisma";
 import { jsonReplacer } from "./lib/jsonReplacer";
+import { requireUser } from "./middleware/auth";
 import { errorHandler, notFound } from "./middleware/errorHandler";
 // ROUTE IMPORTS
+import authRoutes from "./routes/authRoutes";
 import dashboardRoutes from "./routes/dashboardRoutes";
 import productRoutes from "./routes/productRoutes";
 import userRoutes from "./routes/userRoutes";
@@ -19,9 +20,14 @@ app.set("json replacer", jsonReplacer);
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(helmet());
-app.use(helmet.crossOriginResourcePolicy({ policy: "cross-origin" }));
 if (process.env.NODE_ENV !== "test") app.use(morgan("common"));
-app.use(cors());
+// Behind a proxy that ends HTTPS, trust its word that the request was secure.
+app.set("trust proxy", 1);
+// Answers depend on who is signed in, so shared caches must not keep them.
+app.use((_req, res, next) => {
+  res.set("Cache-Control", "private, no-cache");
+  next();
+});
 
 // HEALTH CHECK: used by Docker and load balancers; also verifies the DB.
 app.get("/health", async (_req, res) => {
@@ -34,6 +40,9 @@ app.get("/health", async (_req, res) => {
 });
 
 // ROUTES
+app.use("/auth", authRoutes);
+// Everything below needs a signed-in user.
+app.use(requireUser);
 app.use("/dashboard", dashboardRoutes);
 app.use("/products", productRoutes);
 app.use("/users", userRoutes);

@@ -1,9 +1,13 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
 import type {
+  ChangePasswordInput,
   CreateProductRequest,
+  CreateUserInput,
   DashboardMetrics,
   DashboardRange,
   Expense,
+  LoginInput,
+  ManagedUser,
   MovementQueryInput,
   Paginated,
   Product,
@@ -14,17 +18,13 @@ import type {
   StockMovement,
   Supplier,
   UpdateProductInput,
+  UpdateUserInput,
+  User,
 } from "@inventory/shared";
 
 export type { Product } from "@inventory/shared";
 
 export type NewProduct = CreateProductRequest;
-
-export interface User {
-  userId: string;
-  name: string;
-  email: string;
-}
 
 export interface StockChangeResult {
   product: Product;
@@ -53,10 +53,32 @@ const productChangeTags = (productId: string) => [
   "DashboardMetrics" as const,
 ];
 
+// Requests go to this site, which forwards them to the API (next.config.mjs),
+// so the session cookie belongs to this site.
+const rawBaseQuery = fetchBaseQuery({ baseUrl: "/api" });
+
+/** When the session has ended, go to the sign-in page. */
+const baseQuery: typeof rawBaseQuery = async (args, queryApi, extra) => {
+  const result = await rawBaseQuery(args, queryApi, extra);
+  if (
+    result.error?.status === 401 &&
+    queryApi.endpoint !== "logIn" &&
+    queryApi.endpoint !== "getCurrentUser" &&
+    window.location.pathname !== "/login"
+  ) {
+    const page = window.location.pathname + window.location.search;
+    // A full load, so nothing the user saw stays in memory.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    window.location.assign(`/login?next=${encodeURIComponent(page)}`);
+  }
+  return result;
+};
+
 export const api = createApi({
-  baseQuery: fetchBaseQuery({ baseUrl: process.env.NEXT_PUBLIC_API_BASE_URL }),
+  baseQuery,
   reducerPath: "api",
   tagTypes: [
+    "CurrentUser",
     "DashboardMetrics",
     "Products",
     "Product",
@@ -157,9 +179,43 @@ export const api = createApi({
       query: (body) => ({ url: "/stock-adjustments", method: "POST", body }),
       invalidatesTags: stockChangeTags,
     }),
-    getUsers: build.query<User[], void>({
+    /** Null when nobody is signed in. */
+    getCurrentUser: build.query<User | null, void>({
+      queryFn: async (_arg, _api, _extra, fetchWithBQ) => {
+        const { data, error } = await fetchWithBQ("/auth/me");
+        if (error?.status === 401) return { data: null };
+        return error ? { error } : { data: data as User };
+      },
+      providesTags: ["CurrentUser"],
+    }),
+    logIn: build.mutation<User, LoginInput>({
+      query: (body) => ({ url: "/auth/login", method: "POST", body }),
+      invalidatesTags: (user) => (user ? ["CurrentUser"] : []),
+    }),
+    logOut: build.mutation<void, void>({
+      query: () => ({ url: "/auth/logout", method: "POST" }),
+    }),
+    changePassword: build.mutation<void, ChangePasswordInput>({
+      query: (body) => ({ url: "/auth/password", method: "POST", body }),
+    }),
+    getUsers: build.query<ManagedUser[], void>({
       query: () => "/users",
       providesTags: ["Users"],
+    }),
+    createUser: build.mutation<ManagedUser, CreateUserInput>({
+      query: (body) => ({ url: "/users", method: "POST", body }),
+      invalidatesTags: ["Users"],
+    }),
+    updateUser: build.mutation<
+      ManagedUser,
+      { userId: string; changes: UpdateUserInput }
+    >({
+      query: ({ userId, changes }) => ({
+        url: `/users/${encodeURIComponent(userId)}`,
+        method: "PATCH",
+        body: changes,
+      }),
+      invalidatesTags: ["Users", "CurrentUser"],
     }),
     getExpenses: build.query<Expense[], void>({
       query: () => "/expenses",
@@ -182,6 +238,12 @@ export const {
   useRecordSaleMutation,
   useRecordPurchaseMutation,
   useAdjustStockMutation,
+  useGetCurrentUserQuery,
+  useLogInMutation,
+  useLogOutMutation,
+  useChangePasswordMutation,
   useGetUsersQuery,
+  useCreateUserMutation,
+  useUpdateUserMutation,
   useGetExpensesQuery,
 } = api;

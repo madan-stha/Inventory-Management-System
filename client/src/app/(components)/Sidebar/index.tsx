@@ -2,14 +2,20 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { LogOut } from "lucide-react";
+import { roleLabels } from "@inventory/shared";
 import { useAppSelector } from "@/app/redux";
 import Logo from "@/app/(components)/Logo";
 import {
   isActivePath,
   navGroups,
+  visibleTo,
   type NavItem,
 } from "@/app/(components)/navigation";
+import { initials } from "@/lib/initials";
+import { useCurrentUser } from "@/lib/useCurrentUser";
 import { useLowStockProducts } from "@/lib/useLowStockProducts";
+import { useSignOut } from "@/lib/useSignOut";
 
 type SidebarLinkProps = NavItem & {
   labelClass: string;
@@ -59,8 +65,12 @@ const Sidebar = () => {
   const isCollapsed = useAppSelector(
     (state) => state.global.isSidebarCollapsed
   );
+  const user = useCurrentUser();
+  const { signOut, isSigningOut } = useSignOut();
   const { count: lowStockCount } = useLowStockProducts();
   const labelClass = isCollapsed ? "hidden" : "hidden lg:inline";
+
+  if (!user) return null;
 
   return (
     <aside
@@ -87,7 +97,7 @@ const Sidebar = () => {
             <p className={`${labelClass} px-3 pt-3 text-xs text-[#8ba394]`}>
               {group.label}
             </p>
-            {group.items.map((item) => (
+            {group.items.filter(visibleTo(user.role)).map((item) => (
               <SidebarLink
                 key={item.href}
                 {...item}
@@ -99,16 +109,32 @@ const Sidebar = () => {
         ))}
       </nav>
 
-      <div className="mt-4 flex items-center gap-3 border-t border-[#ffffff14] px-2 pt-4">
+      <div
+        className={`mt-4 flex flex-col items-center gap-2 border-t border-[#ffffff14] pt-4 ${
+          isCollapsed ? "" : "lg:flex-row lg:gap-3 lg:pl-2"
+        }`}
+      >
         <span
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2c5a43] font-semibold text-[#dff0e5]"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2c5a43] text-xs font-semibold text-[#dff0e5]"
+          title={user.name}
           aria-hidden
         >
-          M
+          {initials(user.name)}
         </span>
-        <span className={`${labelClass} font-medium text-[#b9c9be]`}>
-          Madan
-        </span>
+        <div className={`${labelClass} min-w-0 flex-1`}>
+          <p className="truncate font-medium text-[#eef4ef]">{user.name}</p>
+          <p className="text-xs text-[#8ba394]">{roleLabels[user.role]}</p>
+        </div>
+        <button
+          type="button"
+          onClick={signOut}
+          disabled={isSigningOut}
+          aria-label="Sign out"
+          title="Sign out"
+          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg text-[#b9c9be] hover:bg-[#ffffff0d] hover:text-[#ffffff] focus-visible:outline-[#7fd3a2]"
+        >
+          <LogOut className="h-[18px] w-[18px]" aria-hidden />
+        </button>
       </div>
     </aside>
   );

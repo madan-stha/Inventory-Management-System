@@ -30,6 +30,9 @@ services:
       PORT: 8000
       # Loads the sample data on first start only (skipped if products exist).
       SEED_DATABASE: "true"
+      # The first admin account. Only for trying the app on your own machine.
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-admin@example.com}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-rootstock-local}
     ports:
       - "8000:8000"
     depends_on:
@@ -41,7 +44,7 @@ services:
       context: .
       dockerfile: client/Dockerfile
       args:
-        NEXT_PUBLIC_API_BASE_URL: http://localhost:8000
+        API_URL: http://server:8000
     ports:
       - "3000:3000"
     depends_on:

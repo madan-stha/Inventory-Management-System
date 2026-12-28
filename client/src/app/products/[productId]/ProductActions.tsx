@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import type { Product } from "@inventory/shared";
 import Button from "@/app/(components)/Button";
+import { useHasRole } from "@/lib/useCurrentUser";
 import type { MovementMode } from "./StockMovementModal";
 
 type ProductActionsProps = {
@@ -31,6 +32,7 @@ const ProductActions = ({
     setMenuAnchor(null);
     action();
   };
+  const canManage = useHasRole("MANAGER");
   const isOutOfStock = product.stockQuantity === 0;
 
   return (
@@ -61,15 +63,19 @@ const ProductActions = ({
         <Diff className="h-4 w-4" aria-hidden />
         Adjust
       </Button>
-      <Button onClick={onEdit} className="!hidden md:!inline-flex">
-        <Pencil className="h-4 w-4" aria-hidden />
-        Edit
-      </Button>
+      {canManage && (
+        <Button onClick={onEdit} className="!hidden md:!inline-flex">
+          <Pencil className="h-4 w-4" aria-hidden />
+          Edit
+        </Button>
+      )}
       <Button
         onClick={(e) => setMenuAnchor(e.currentTarget)}
         aria-label="More actions"
         aria-haspopup="menu"
         aria-expanded={Boolean(menuAnchor)}
+        // Without Archive, everything in the menu has its own button from md up.
+        className={canManage ? "" : "md:!hidden"}
       >
         <MoreHorizontal className="h-4 w-4" aria-hidden />
       </Button>
@@ -85,14 +91,18 @@ const ProductActions = ({
           <Diff className="h-4 w-4" aria-hidden />
           Adjust stock
         </MenuItem>
-        <MenuItem onClick={choose(onEdit)} className="gap-2.5 md:!hidden">
-          <Pencil className="h-4 w-4" aria-hidden />
-          Edit
-        </MenuItem>
-        <MenuItem onClick={choose(onArchive)} className="gap-2.5">
-          <Archive className="h-4 w-4" aria-hidden />
-          Archive
-        </MenuItem>
+        {canManage && (
+          <MenuItem onClick={choose(onEdit)} className="gap-2.5 md:!hidden">
+            <Pencil className="h-4 w-4" aria-hidden />
+            Edit
+          </MenuItem>
+        )}
+        {canManage && (
+          <MenuItem onClick={choose(onArchive)} className="gap-2.5">
+            <Archive className="h-4 w-4" aria-hidden />
+            Archive
+          </MenuItem>
+        )}
       </Menu>
     </div>
   );

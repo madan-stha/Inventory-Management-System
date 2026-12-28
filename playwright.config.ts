@@ -1,4 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
+import { admin } from "./e2e/accounts";
 
 // Not the dev ports, so the tests can run beside `npm run dev`.
 const API_PORT = 8100;
@@ -17,7 +18,11 @@ export default defineConfig({
       // Uses the test database, emptied first.
       command: "npm run start:test -w server",
       url: `${apiUrl}/health`,
-      env: { PORT: String(API_PORT) },
+      env: {
+        PORT: String(API_PORT),
+        ADMIN_EMAIL: admin.email,
+        ADMIN_PASSWORD: admin.password,
+      },
     },
     {
       // The standalone server, as in client/Dockerfile.
@@ -29,7 +34,7 @@ export default defineConfig({
         "node .next/standalone/client/server.js",
       ].join(" && "),
       url: webUrl,
-      env: { NEXT_PUBLIC_API_BASE_URL: apiUrl, PORT: String(WEB_PORT) },
+      env: { API_URL: apiUrl, PORT: String(WEB_PORT) },
       timeout: 180_000,
     },
   ],

@@ -36,7 +36,7 @@ Goal: anyone can clone and run it in 2 minutes, and the code looks professional.
 Goal: the app _does_ something. This is the biggest differentiator from the tutorial.
 
 - [x] **Full product CRUD:** edit, delete (soft delete), SKU, category, supplier, reorder level, image. _(Image is a URL; suppliers are picked from a list and get their own screens with purchase orders.)_
-- [x] **Stock movements:** create sales and purchases (and adjustments/returns) in a Prisma **transaction** that updates `stockQuantity`, with an audit trail of who changed what. _(Who: `performedBy` is recorded once authentication lands in Phase 3.)_
+- [x] **Stock movements:** create sales and purchases (and adjustments/returns) in a Prisma **transaction** that updates `stockQuantity`, with an audit trail of who changed what. _(The history shows who made each change.)_
 - [x] **Computed analytics:** remove the seeded summary tables and compute KPIs with SQL aggregations over real transactions (daily/weekly/monthly, change % vs the previous period). Rank "popular products" by units sold.
 - [x] **Low-stock alerts:** connect the notification bell to products below their reorder level.
 - [ ] **Suppliers and purchase orders:** draft → ordered → received; receiving stock creates purchase records.
@@ -47,7 +47,7 @@ Goal: the app _does_ something. This is the biggest differentiator from the tuto
 
 Goal: show you can ship and maintain software, not just build screens.
 
-- [ ] **Authentication and roles** (Admin / Manager / Staff), with route guards on both sides. Your `auth-system` repo could be reused here, which also cross-links two portfolio projects.
+- [x] **Authentication and roles** (Admin / Manager / Staff), checked by the API and reflected in the client.
 - [ ] Make the Settings page real (profile, theme, notification preferences) and persist it.
 - [ ] React Testing Library tests for components.
 - [x] **Tests:** Vitest + Supertest for the API (especially the stock-movement transactions), and one Playwright end-to-end test for "create product → record sale → stock decreases → dashboard updates".

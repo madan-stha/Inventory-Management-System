@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import { admin, signIn } from "./accounts";
 
 /** A figure on the page, found by its label. */
 const figure = (page: Page, label: string) =>
@@ -10,6 +11,7 @@ test("create a product, sell and restock it, and see it on the dashboard", async
   page,
 }) => {
   await page.goto("/products");
+  await signIn(page, admin);
   await page.getByRole("button", { name: "New product" }).first().click();
   const form = page.getByRole("dialog", { name: "New product" });
   await form.getByLabel("Name", { exact: true }).fill("Test Fern");

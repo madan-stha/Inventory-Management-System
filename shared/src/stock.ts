@@ -123,7 +123,8 @@ export interface StockMovement {
   stockAfter: number;
   reason: AdjustmentReason | null;
   note: string | null;
-  performedBy: string | null;
+  /** Null for the sample data and for users who no longer exist. */
+  performedBy: { userId: string; name: string } | null;
   createdAt: string;
   /** Sales: price per unit. Purchases: cost per unit. Otherwise null. */
   unitAmount: number | null;

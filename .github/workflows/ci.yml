@@ -81,7 +81,11 @@ jobs:
       # and waits until the API is healthy.
       - run: docker compose up --build --wait --wait-timeout 180 server
       - name: Check the sample data loaded
-        run: curl -fsS "http://localhost:8000/products?pageSize=1" | jq -e '.total > 0'
+        run: |
+          curl -fsS -c cookies -H "Content-Type: application/json" \
+            -d '{"email":"admin@example.com","password":"rootstock-local"}' \
+            http://localhost:8000/auth/login
+          curl -fsS -b cookies "http://localhost:8000/products?pageSize=1" | jq -e '.total > 0'
       - name: Check a restart keeps the data
         run: |
           docker compose restart server

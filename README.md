@@ -16,11 +16,29 @@ A full-stack inventory dashboard for tracking products, stock levels, sales, pur
 | **Inventory**      | Every product in a server-paginated, sortable data grid with SKU, category, supplier and stock status; filter by low stock or show archived products                      |
 | **Products**       | Product cards with image, SKU, category and stock badge; search by name or SKU, filter by category or low stock; create products                                          |
 | **Product detail** | Edit, archive and restore; record sales, purchases and stock adjustments; full stock history (audit trail)                                                                |
-| **Users**          | User list in a data grid                                                                                                                                                  |
+| **Users**          | Admins only: add people, set their role and password, and deactivate accounts                                                                                             |
 | **Expenses**       | Expenses by category, with category and date filters and a pie chart                                                                                                      |
-| **Settings**       | Profile and preference toggles (UI only for now)                                                                                                                          |
+| **Settings**       | Your account and password; theme, sidebar and products view, saved in the browser                                                                                         |
 
 The API validates every request. When input is invalid it returns a `400` that lists the error for each field, and the create-product form shows those same messages under each input.
+
+## Accounts and roles
+
+Everything except the sign-in page needs an account. Each role can also do what the ones before it can:
+
+| Role        | Can                                                                         |
+| ----------- | --------------------------------------------------------------------------- |
+| **Staff**   | View everything except users; record sales, purchases and stock adjustments |
+| **Manager** | Add, edit, archive and restore products                                     |
+| **Admin**   | Add and edit users, set roles and passwords, deactivate accounts            |
+
+The API checks the role on every request; the client only hides what a role can't use. The stock history shows who made each change.
+
+- **First admin:** on start, while there is no admin who can sign in, the API creates one from `ADMIN_EMAIL` and `ADMIN_PASSWORD`. Changing them later doesn't change the account; use Settings for that.
+- **Passwords** are stored as salted scrypt hashes. After 10 wrong attempts an email is locked for 15 minutes.
+- **Sessions** last 7 days in an `HttpOnly`, `SameSite=Lax` cookie; the database holds only a hash of it. Signing out, deactivating an account or setting a new password ends them straight away.
+- **One address:** the browser sends API requests to the client's own `/api`, which forwards them to the API, so the cookie is never a third-party one.
+- The 29 sample users have no password, so they can't sign in until an admin sets one.
 
 ## Project structure
 
@@ -82,11 +100,15 @@ Then point `DATABASE_URL` in `server/.env` at a database, either:
 cd server && npx prisma migrate deploy && npm run seed
 ```
 
+Run `npx prisma migrate deploy` again after pulling changes that add a migration.
+
 **4. Start everything** (shared package watcher, API on :8000, client on :3000) from the root:
 
 ```bash
 npm run dev
 ```
+
+Then open http://localhost:3000 and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWORD` from `server/.env`.
 
 ## Code quality
 
@@ -98,8 +120,8 @@ npm run dev
 
 ## Tests
 
-- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover sales, purchases, adjustments, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
-- **Browser test** (Playwright, in `e2e`) creates a product, sells and restocks it, and checks the dashboard.
+- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover signing in, what each role may do, sales, purchases, adjustments, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
+- **Browser tests** (Playwright, in `e2e`): one creates a product, sells and restocks it, and checks the dashboard; the other adds a staff member and checks what they can see.
 
 ```bash
 npm test
@@ -113,21 +135,23 @@ Both use a separate database that is **emptied on every run**: the one in `serve
 
 ## Deployment
 
-The client runs on Vercel, the API on Render and the database on Neon. **There is no login yet, so anyone can change the data: only deploy the sample data.**
+The client runs on Vercel, the API on Render and the database on Neon.
 
 1. **Neon:** create a project in the Frankfurt region and copy the **direct** connection string (turn connection pooling off).
-2. **Render:** create a Blueprint from this repository. It reads [`render.yaml`](render.yaml) and asks for `DATABASE_URL`: paste the Neon string. The first start creates the tables and loads the sample data.
-3. **Vercel:** set `NEXT_PUBLIC_API_BASE_URL` to the Render address, without a slash at the end, and redeploy. It's built into the client, so changing it always needs a new deployment.
+2. **Render:** create a Blueprint from this repository. It reads [`render.yaml`](render.yaml) and asks for `DATABASE_URL` (paste the Neon string) and for the `ADMIN_EMAIL` and `ADMIN_PASSWORD` of the first admin. The first start creates the tables, the admin and the sample data. For a service that already exists, add the two `ADMIN_` variables under Environment.
+3. **Vercel:** set `API_URL` to the Render address, without a slash at the end, and redeploy. It's fixed when the client is built, so changing it always needs a new deployment. (`NEXT_PUBLIC_API_BASE_URL`, its old name, still works.)
 
 After that, Render and Vercel deploy every change to `main`; Render waits for CI to pass first.
 
 ## Environment variables
 
-| File                | Variable                   | Example                                                    | Purpose                                   |
-| ------------------- | -------------------------- | ---------------------------------------------------------- | ----------------------------------------- |
-| `server/.env`       | `DATABASE_URL`             | `postgresql://USER@localhost:5432/inventory?schema=public` | Postgres connection string used by Prisma |
-| `server/.env`       | `PORT`                     | `8000`                                                     | API port (defaults to `3001` if unset)    |
-| `client/.env.local` | `NEXT_PUBLIC_API_BASE_URL` | `http://localhost:8000`                                    | Where the client sends API requests       |
+| File                | Variable         | Example                                                    | Purpose                                   |
+| ------------------- | ---------------- | ---------------------------------------------------------- | ----------------------------------------- |
+| `server/.env`       | `DATABASE_URL`   | `postgresql://USER@localhost:5432/inventory?schema=public` | Postgres connection string used by Prisma |
+| `server/.env`       | `PORT`           | `8000`                                                     | API port (defaults to `3001` if unset)    |
+| `server/.env`       | `ADMIN_EMAIL`    | `admin@example.com`                                        | The first admin's sign-in email           |
+| `server/.env`       | `ADMIN_PASSWORD` | at least 8 characters                                      | The first admin's password                |
+| `client/.env.local` | `API_URL`        | `http://localhost:8000`                                    | Where the client forwards API requests    |
 
 ## Scripts
 
@@ -168,7 +192,13 @@ Base URL: `http://localhost:8000`
 | `POST`   | `/sales`                         | Record a sale: stock goes down                                                                        |
 | `POST`   | `/purchases`                     | Record a purchase: stock goes up                                                                      |
 | `POST`   | `/stock-adjustments`             | Manual correction with a reason (count correction, return, damaged, lost, other)                      |
-| `GET`    | `/users`                         | List users                                                                                            |
+| `GET`    | `/users`                         | List users (admin)                                                                                    |
+| `POST`   | `/users`                         | Add a user (admin)                                                                                    |
+| `PATCH`  | `/users/:userId`                 | Edit a user: `name`, `email`, `role`, `isActive`, `password` (admin)                                  |
+| `POST`   | `/auth/login`                    | Sign in with `email` and `password`; sets the session cookie                                          |
+| `POST`   | `/auth/logout`                   | Sign out                                                                                              |
+| `GET`    | `/auth/me`                       | The signed-in user                                                                                    |
+| `POST`   | `/auth/password`                 | Change your own password (`currentPassword`, `newPassword`)                                           |
 | `GET`    | `/expenses`                      | All expenses, newest first                                                                            |
 
 ### List products
@@ -256,7 +286,7 @@ Content-Type: application/json
 
 ### Sample data
 
-`npm run seed` keeps the product catalogue and users from `prisma/seedData`, adds five suppliers, SKUs, categories and reorder levels, then simulates two years of trading up to today (`prisma/sampleData.ts`): weekday and weekend sales with a few best sellers, restocking purchases when stock runs low, and monthly salaries, office and professional costs. One supplier has missed its deliveries for the last two months, so a few products are low or out of stock. Every history starts with an opening-stock entry and every sale and purchase has its stock movement, so product histories and stock levels agree. The random generator has a fixed seed, so the data has the same shape on every run; only the dates follow the current day.
+`npm run seed` replaces all products, sales and other business data, but keeps accounts that have a password. It takes the product catalogue and users from `prisma/seedData`, adds five suppliers, SKUs, categories and reorder levels, then simulates two years of trading up to today (`prisma/sampleData.ts`): weekday and weekend sales with a few best sellers, restocking purchases when stock runs low, and monthly salaries, office and professional costs. One supplier has missed its deliveries for the last two months, so a few products are low or out of stock. Every history starts with an opening-stock entry and every sale and purchase has its stock movement, so product histories and stock levels agree. The random generator has a fixed seed, so the data has the same shape on every run; only the dates follow the current day.
 
 ### Errors
 
@@ -272,14 +302,18 @@ Every error response is JSON with a `message`, plus `details` when there is more
 | Status | When                                                                                     |
 | ------ | ---------------------------------------------------------------------------------------- |
 | `400`  | Invalid body or query string, or malformed JSON                                          |
+| `401`  | Not signed in, or a wrong email or password                                              |
+| `403`  | Your role doesn't allow it                                                               |
 | `404`  | Unknown route, or the record doesn't exist                                               |
 | `409`  | Not enough stock, or a record with that unique value (e.g. `productId`) already exists   |
+| `429`  | Too many failed sign-ins for this email                                                  |
 | `500`  | Unexpected server error (the details are logged on the server, never sent to the client) |
 
 ## Known limitations
 
 - Suppliers can be picked on a product but not yet managed in the app (that comes with purchase orders).
-- The header search and Settings page are placeholders.
+- There is no "forgot password" email; an admin sets a new password instead.
+- Failed sign-ins are counted in memory, so a restart clears the count, and someone who knows an email can keep that account locked.
 
 These and the rest of the planned work are tracked in [ROADMAP.md](ROADMAP.md).
 

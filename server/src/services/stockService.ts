@@ -71,6 +71,7 @@ async function applyStockChange(tx: Tx, productId: string, change: number) {
 const movementInclude = {
   sale: { select: { unitPrice: true, totalAmount: true } },
   purchase: { select: { unitCost: true, totalCost: true } },
+  user: { select: { userId: true, name: true } },
 } satisfies Prisma.StockMovementsInclude;
 
 type MovementRow = Prisma.StockMovementsGetPayload<{
@@ -86,7 +87,7 @@ export const toMovementDto = (row: MovementRow): StockMovement => ({
   stockAfter: row.stockAfter,
   reason: row.reason as StockMovement["reason"],
   note: row.note,
-  performedBy: row.performedBy,
+  performedBy: row.user,
   createdAt: row.createdAt.toISOString(),
   unitAmount: row.sale
     ? row.sale.unitPrice.toNumber()
@@ -100,7 +101,7 @@ export const toMovementDto = (row: MovementRow): StockMovement => ({
       : null,
 });
 
-export async function recordSale(input: RecordSaleInput) {
+export async function recordSale(input: RecordSaleInput, performedBy: string) {
   return prisma.$transaction(async (tx) => {
     const product = await applyStockChange(
       tx,
@@ -125,6 +126,7 @@ export async function recordSale(input: RecordSaleInput) {
         quantityChange: -input.quantity,
         stockAfter: product.stockQuantity,
         note: input.note,
+        performedBy,
         saleId: sale.saleId,
       },
       include: movementInclude,
@@ -133,7 +135,10 @@ export async function recordSale(input: RecordSaleInput) {
   });
 }
 
-export async function recordPurchase(input: RecordPurchaseInput) {
+export async function recordPurchase(
+  input: RecordPurchaseInput,
+  performedBy: string
+) {
   return prisma.$transaction(async (tx) => {
     const product = await applyStockChange(tx, input.productId, input.quantity);
     const unitCost = new Prisma.Decimal(input.unitCost);
@@ -154,6 +159,7 @@ export async function recordPurchase(input: RecordPurchaseInput) {
         quantityChange: input.quantity,
         stockAfter: product.stockQuantity,
         note: input.note,
+        performedBy,
         purchaseId: purchase.purchaseId,
       },
       include: movementInclude,
@@ -162,7 +168,10 @@ export async function recordPurchase(input: RecordPurchaseInput) {
   });
 }
 
-export async function adjustStock(input: StockAdjustmentInput) {
+export async function adjustStock(
+  input: StockAdjustmentInput,
+  performedBy: string
+) {
   return prisma.$transaction(async (tx) => {
     const product = await applyStockChange(
       tx,
@@ -177,6 +186,7 @@ export async function adjustStock(input: StockAdjustmentInput) {
         stockAfter: product.stockQuantity,
         reason: input.reason,
         note: input.note,
+        performedBy,
       },
       include: movementInclude,
     });

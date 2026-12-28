@@ -15,6 +15,11 @@ services:
       # connection string: migrations need it.
       - key: DATABASE_URL
         sync: false
+      # The first admin account, created on start while there is no admin yet.
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: ADMIN_PASSWORD
+        sync: false
       # Loads the sample data on first start only (skipped if products exist).
       - key: SEED_DATABASE
         value: "true"

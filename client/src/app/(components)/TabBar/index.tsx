@@ -3,12 +3,15 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Menu } from "lucide-react";
+import { LogOut, Menu } from "lucide-react";
 import {
   isActivePath,
   moreTabs,
   primaryTabs,
+  visibleTo,
 } from "@/app/(components)/navigation";
+import { useCurrentUser } from "@/lib/useCurrentUser";
+import { useSignOut } from "@/lib/useSignOut";
 
 const tabClass = (isActive: boolean) =>
   `flex h-16 flex-1 flex-col items-center justify-center gap-1 text-xs ${
@@ -18,6 +21,8 @@ const tabClass = (isActive: boolean) =>
 /** Bottom navigation on phones, where the sidebar is hidden. */
 const TabBar = () => {
   const pathname = usePathname();
+  const user = useCurrentUser();
+  const { signOut, isSigningOut } = useSignOut();
   const [isMoreOpen, setIsMoreOpen] = useState(false);
 
   useEffect(() => {
@@ -29,6 +34,8 @@ const TabBar = () => {
   }, [isMoreOpen]);
 
   const close = () => setIsMoreOpen(false);
+
+  if (!user) return null;
 
   return (
     <div className="md:hidden">
@@ -45,25 +52,38 @@ const TabBar = () => {
       >
         {isMoreOpen && (
           <ul id="more-tabs" className="border-b border-line p-2">
-            {moreTabs.map(({ href, label, icon: Icon }) => (
-              <li key={href}>
-                <Link
-                  href={href}
-                  onClick={close}
-                  aria-current={
-                    isActivePath(pathname, href) ? "page" : undefined
-                  }
-                  className={`flex h-12 items-center gap-3 rounded-control px-3 text-base font-medium ${
-                    isActivePath(pathname, href)
-                      ? "bg-brand-soft text-brand"
-                      : "text-ink"
-                  }`}
-                >
-                  <Icon className="h-5 w-5" aria-hidden />
-                  {label}
-                </Link>
-              </li>
-            ))}
+            {moreTabs
+              .filter(visibleTo(user.role))
+              .map(({ href, label, icon: Icon }) => (
+                <li key={href}>
+                  <Link
+                    href={href}
+                    onClick={close}
+                    aria-current={
+                      isActivePath(pathname, href) ? "page" : undefined
+                    }
+                    className={`flex h-12 items-center gap-3 rounded-control px-3 text-base font-medium ${
+                      isActivePath(pathname, href)
+                        ? "bg-brand-soft text-brand"
+                        : "text-ink"
+                    }`}
+                  >
+                    <Icon className="h-5 w-5" aria-hidden />
+                    {label}
+                  </Link>
+                </li>
+              ))}
+            <li>
+              <button
+                type="button"
+                onClick={signOut}
+                disabled={isSigningOut}
+                className="flex h-12 w-full items-center gap-3 rounded-control px-3 text-base font-medium"
+              >
+                <LogOut className="h-5 w-5" aria-hidden />
+                Sign out
+              </button>
+            </li>
           </ul>
         )}
         <div className="flex">

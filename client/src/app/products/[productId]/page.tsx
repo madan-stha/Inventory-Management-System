@@ -21,6 +21,7 @@ import StockBadge, { isLowStock } from "@/app/(components)/StockBadge";
 import StockMeter from "@/app/(components)/StockMeter";
 import { readApiError } from "@/lib/apiError";
 import { formatCurrency } from "@/lib/currency";
+import { useHasRole } from "@/lib/useCurrentUser";
 import {
   useArchiveProductMutation,
   useGetProductMovementsQuery,
@@ -69,6 +70,7 @@ const ProductDetail = () => {
   const [isArchiving, setIsArchiving] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [now] = useState(() => Date.now());
+  const canManage = useHasRole("MANAGER");
   const [archiveProduct, archiveState] = useArchiveProductMutation();
   const [restoreProduct, restoreState] = useRestoreProductMutation();
 
@@ -168,10 +170,12 @@ const ProductDetail = () => {
             hidden from lists and can&apos;t be sold or restocked. Its history
             is kept.
           </p>
-          <Button onClick={handleRestore} disabled={restoreState.isLoading}>
-            <ArchiveRestore className="h-4 w-4" aria-hidden />
-            {restoreState.isLoading ? "Restoring..." : "Restore"}
-          </Button>
+          {canManage && (
+            <Button onClick={handleRestore} disabled={restoreState.isLoading}>
+              <ArchiveRestore className="h-4 w-4" aria-hidden />
+              {restoreState.isLoading ? "Restoring..." : "Restore"}
+            </Button>
+          )}
         </div>
       )}
       {actionError && !isArchiving && <FormError message={actionError} />}

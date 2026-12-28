@@ -3,3 +3,4 @@ export * from "./product";
 export * from "./stock";
 export * from "./validation";
 export * from "./dashboard";
+export * from "./user";
