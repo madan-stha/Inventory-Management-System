@@ -12,7 +12,7 @@
     "postinstall": "npm run build:shared",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky",
+    "prepare": "husky || true",
     "lint": "eslint .",
     "lint:fix": "eslint . --fix",
     "typecheck": "npm run build:shared && tsc -p server --noEmit && tsc -p server/test && tsc -p client --noEmit",
