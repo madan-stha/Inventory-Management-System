@@ -1,0 +1,20 @@
+# Render Blueprint: hosts the API. The database is on Neon, the client on Vercel.
+services:
+  - type: web
+    name: rootstock-api
+    runtime: docker
+    dockerfilePath: ./server/Dockerfile
+    dockerContext: .
+    plan: free
+    region: frankfurt # choose the matching region in Neon
+    branch: main
+    autoDeployTrigger: checksPass
+    healthCheckPath: /health
+    envVars:
+      # Asked for when the Blueprint is created. Use Neon's direct (not pooled)
+      # connection string: migrations need it.
+      - key: DATABASE_URL
+        sync: false
+      # Loads the sample data on first start only (skipped if products exist).
+      - key: SEED_DATABASE
+        value: "true"
