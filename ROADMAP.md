@@ -49,8 +49,9 @@ Goal: show you can ship and maintain software, not just build screens.
 
 - [ ] **Authentication and roles** (Admin / Manager / Staff), with route guards on both sides. Your `auth-system` repo could be reused here, which also cross-links two portfolio projects.
 - [ ] Make the Settings page real (profile, theme, notification preferences) and persist it.
-- [ ] **Tests:** Vitest + Supertest for the API (especially the stock-movement transactions), React Testing Library for components, and one Playwright end-to-end test for "create product → record sale → stock decreases → dashboard updates".
-- [ ] **CI:** a GitHub Actions workflow that runs lint, type-check, tests and build on every PR. Add a status badge to the README.
+- [ ] React Testing Library tests for components.
+- [x] **Tests:** Vitest + Supertest for the API (especially the stock-movement transactions), and one Playwright end-to-end test for "create product → record sale → stock decreases → dashboard updates".
+- [x] **CI:** a GitHub Actions workflow that runs lint, type-check, tests and build on every PR. Add a status badge to the README.
 - [ ] OpenAPI/Swagger docs served at `/docs`.
 - [ ] Rate limiting, a CORS allow-list, structured logging (pino), and a health-check endpoint.
 

@@ -33,6 +33,8 @@ export default defineConfig([
     "**/node_modules/**",
     "**/dist/**",
     "**/coverage/**",
+    "playwright-report/**",
+    "test-results/**",
     "client/.next/**",
     "client/next-env.d.ts",
     "server/prisma/migrations/**",
@@ -49,9 +51,14 @@ export default defineConfig([
     },
   },
 
-  // ── server + shared: TypeScript on Node ────────────────────────
+  // ── server, shared, e2e: TypeScript on Node ──────────────────────
   {
-    files: ["server/**/*.ts", "shared/**/*.ts"],
+    files: [
+      "server/**/*.{ts,mts}",
+      "shared/**/*.ts",
+      "e2e/**/*.ts",
+      "playwright.config.ts",
+    ],
     extends: [tseslint.configs.recommended],
     languageOptions: { globals: globals.node },
     rules: {
