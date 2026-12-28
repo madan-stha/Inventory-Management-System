@@ -1,5 +1,7 @@
 # Rootstock: Inventory Management System
 
+[![CI](https://github.com/madan-stha/Inventory-Management-System/actions/workflows/ci.yml/badge.svg)](https://github.com/madan-stha/Inventory-Management-System/actions/workflows/ci.yml)
+
 A full-stack inventory dashboard for tracking products, stock levels, sales, purchases and expenses.
 
 - **Front end:** Next.js 16 (App Router), React 19, Redux Toolkit Query, MUI DataGrid, Recharts and Tailwind CSS, with dark mode
@@ -92,6 +94,23 @@ npm run dev
 - **Prettier** formats everything; `eslint-config-prettier` keeps the two from conflicting.
 - **Husky + lint-staged**: on every commit, staged files are linted (`eslint --fix`) and formatted.
 
+- **GitHub Actions** runs lint, formatting, type checks, tests and builds on every pull request and on `main`.
+
+## Tests
+
+- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover sales, purchases, adjustments, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
+- **Browser test** (Playwright, in `e2e`) creates a product, sells and restocks it, and checks the dashboard.
+
+```bash
+npm test
+```
+
+```bash
+npx playwright install chromium && npm run test:e2e
+```
+
+Both use a separate database that is **emptied on every run**: the one in `server/.env` with `_test` added to its name, created if it's missing. Set `TEST_DATABASE_URL` to use another; its name must also end in `_test`. Run them one after the other, not together.
+
 ## Environment variables
 
 | File                | Variable                   | Example                                                    | Purpose                                   |
@@ -110,6 +129,9 @@ npm run dev
 | `npm run lint` / `npm run lint:fix`       | root      | ESLint across client, server and shared                                         |
 | `npm run format` / `npm run format:check` | root      | Prettier                                                                        |
 | `npm run typecheck`                       | root      | Type-checks server and client                                                   |
+| `npm test`                                | root      | API tests                                                                       |
+| `npm run test:e2e`                        | root      | Builds the client and runs the browser test                                     |
+| `npm run test:watch`                      | `server/` | API tests, rerun as you edit                                                    |
 | `npm run dev`                             | `server/` | Builds, then runs the API with nodemon and ts-node                              |
 | `npm run build` / `npm start`             | `server/` | Compiles to `dist/` / runs the compiled API                                     |
 | `npm run seed`                            | `server/` | Clears the database and loads two years of generated sample history (see below) |
@@ -132,7 +154,7 @@ Base URL: `http://localhost:8000`
 | `POST`   | `/products/:productId/restore`   | Restore an archived product                                                                           |
 | `GET`    | `/products/categories`           | Categories in use                                                                                     |
 | `GET`    | `/suppliers`                     | Suppliers                                                                                             |
-| `GET`    | `/products/:productId/movements` | Stock history, newest first (`page`, `pageSize`)                                                      |
+| `GET`    | `/products/:productId/movements` | Stock history, newest first (`page`, `pageSize`, `type`)                                              |
 | `POST`   | `/sales`                         | Record a sale: stock goes down                                                                        |
 | `POST`   | `/purchases`                     | Record a purchase: stock goes up                                                                      |
 | `POST`   | `/stock-adjustments`             | Manual correction with a reason (count correction, return, damaged, lost, other)                      |

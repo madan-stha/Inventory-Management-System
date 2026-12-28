@@ -5,3 +5,5 @@ coverage
 package-lock.json
 server/prisma/migrations
 server/prisma/seedData
+playwright-report
+test-results
