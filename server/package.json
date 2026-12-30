@@ -4,11 +4,10 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "seed": "ts-node prisma/seed.ts",
+    "seed": "ts-node src/seed.ts",
     "build": "rimraf dist && npx tsc",
     "start": "node dist/index.js",
     "dev": "nodemon --watch src --watch ../shared/dist --ext ts,js,json --exec ts-node src/index.ts",
-    "build:seed": "rimraf dist-seed && tsc prisma/seed.ts --outDir dist-seed --module commonjs --target es2019 --esModuleInterop --skipLibCheck --strict && cp -R prisma/seedData dist-seed/seedData",
     "test": "vitest run",
     "test:watch": "vitest",
     "start:test": "ts-node test/serve.ts"

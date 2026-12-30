@@ -187,3 +187,10 @@ model Expenses {
   @@index([timestamp])
   @@index([category])
 }
+
+// The day the demo's sample data was last loaded (DEMO_MODE only). The unique
+// day also stops two requests from loading it at the same moment.
+model DemoResets {
+  day       String   @id // UTC, like 2026-12-31
+  createdAt DateTime @default(now())
+}

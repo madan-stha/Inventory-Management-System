@@ -7,7 +7,7 @@ echo "Applying database migrations..."
 npx prisma migrate deploy
 
 if [ "$SEED_DATABASE" = "true" ]; then
-  node dist-seed/seed.js --if-empty
+  node dist/seed.js --if-empty
 fi
 
 exec node dist/index.js

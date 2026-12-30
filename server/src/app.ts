@@ -4,6 +4,7 @@ import morgan from "morgan";
 import { prisma } from "./lib/prisma";
 import { jsonReplacer } from "./lib/jsonReplacer";
 import { requireUser } from "./middleware/auth";
+import { demoLimits } from "./middleware/demoLimits";
 import { errorHandler, notFound } from "./middleware/errorHandler";
 // ROUTE IMPORTS
 import authRoutes from "./routes/authRoutes";
@@ -47,6 +48,7 @@ app.get("/health", async (_req, res) => {
 app.use("/auth", authRoutes);
 // Everything below needs a signed-in user.
 app.use(requireUser);
+app.use(demoLimits);
 app.use("/dashboard", dashboardRoutes);
 app.use("/products", productRoutes);
 app.use("/users", userRoutes);

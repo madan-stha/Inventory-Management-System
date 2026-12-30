@@ -28,6 +28,16 @@ export interface User {
   isActive: boolean;
 }
 
+/** The account that every visitor of the public demo shares. */
+export const DEMO_USER_ID = "demo-visitor";
+export const isDemoUser = (user: Pick<User, "userId">) =>
+  user.userId === DEMO_USER_ID;
+
+/** What the sign-in page can offer. */
+export interface SignInOptions {
+  demo: boolean;
+}
+
 /** In the admin's list of users. */
 export interface ManagedUser extends User {
   /** False until an admin sets a password; they can't sign in before that. */

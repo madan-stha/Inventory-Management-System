@@ -7,11 +7,18 @@ const figure = (page: Page, label: string) =>
     .locator("dl > div")
     .filter({ has: page.getByText(label, { exact: true }) });
 
-/** The units bought, from "20 purchased" under the units sold. */
-const purchased = async (page: Page) =>
-  Number(
-    (await figure(page, "Units sold").innerText()).match(/(\d+) purchased/)?.[1]
-  );
+/** The dashboard's figures as numbers. */
+const totals = async (page: Page) => {
+  const read = async (label: string, pattern: RegExp) => {
+    const text = await figure(page, label).innerText();
+    return Number(text.match(pattern)?.[1].replace(/,/g, ""));
+  };
+  return {
+    revenue: await read("Revenue", /\$([\d,]+)/),
+    sold: await read("Units sold", /([\d,]+)/),
+    purchased: await read("Units sold", /([\d,]+) purchased/),
+  };
+};
 
 test("create a product, sell and restock it, and see it on the dashboard", async ({
   page,
@@ -19,8 +26,8 @@ test("create a product, sell and restock it, and see it on the dashboard", async
   await page.goto("/dashboard");
   await signIn(page, admin);
   await expect(figure(page, "Units sold")).toContainText("purchased");
-  // Other tests may have bought something already.
-  const purchasedBefore = await purchased(page);
+  // The sample data, and whatever other tests did.
+  const before = await totals(page);
 
   await page.goto("/products");
   await page.getByRole("button", { name: "New product" }).first().click();
@@ -31,6 +38,7 @@ test("create a product, sell and restock it, and see it on the dashboard", async
   await form.getByRole("button", { name: "Create product" }).click();
   await expect(form).toBeHidden();
 
+  await page.getByPlaceholder("Filter by name or SKU").fill("Test Fern");
   await page.getByRole("link", { name: /Test Fern/ }).click();
   await expect(page.getByRole("heading", { name: "Test Fern" })).toBeVisible();
   await expect(figure(page, "In stock")).toContainText("12");
@@ -61,8 +69,11 @@ test("create a product, sell and restock it, and see it on the dashboard", async
   await expect(page.getByText("Low stock", { exact: true })).toBeHidden();
 
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
-  await expect(figure(page, "Revenue")).toContainText("$100");
-  await expect(figure(page, "Units sold")).toContainText("4");
-  await expect.poll(() => purchased(page)).toBe(purchasedBefore + 20);
-  await expect(page.getByRole("link", { name: /Test Fern/ })).toBeVisible();
+  await expect
+    .poll(() => totals(page))
+    .toEqual({
+      revenue: before.revenue + 100,
+      sold: before.sold + 4,
+      purchased: before.purchased + 20,
+    });
 });

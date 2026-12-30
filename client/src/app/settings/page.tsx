@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { roleLabels } from "@inventory/shared";
+import { isDemoUser, roleLabels } from "@inventory/shared";
 import Header from "@/app/(components)/Header";
 import Card from "@/app/(components)/Card";
 import SegmentedControl from "@/app/(components)/SegmentedControl";
@@ -51,7 +51,7 @@ const Settings = () => {
           <SettingRow title={user.name} description={user.email}>
             <p className="sm:text-right">{roleLabels[user.role]}</p>
           </SettingRow>
-          <PasswordForm />
+          {!isDemoUser(user) && <PasswordForm />}
         </Card>
       )}
 

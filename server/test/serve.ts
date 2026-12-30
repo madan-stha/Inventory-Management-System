@@ -1,4 +1,5 @@
-// The API on an empty test database, for the browser tests.
+// The API on a test database that starts empty, or with the demo's sample data
+// if DEMO_MODE is on, for the browser tests.
 import { migrateTestDatabase, testDatabaseUrl } from "./database";
 
 async function main() {
@@ -9,6 +10,9 @@ async function main() {
   const { prisma } = await import("../src/lib/prisma");
   const { clearDatabase } = await import("./database");
   await clearDatabase(prisma);
+  // Now rather than on start, so it can't replace what the first test adds.
+  const { refreshDemoData } = await import("../src/services/demoService");
+  await refreshDemoData();
   await import("../src/index");
 }
 
