@@ -73,12 +73,15 @@ const Products = ({ initialSearch }: { initialSearch: string }) => {
   const { data: suppliers = [] } = useGetSuppliersQuery();
   const { lowStockOnly, ...query } = filters;
   // While new results load, `data` is still the previous ones.
-  const { data, isFetching, isError, refetch } = useGetProductsQuery({
-    ...query,
-    lowStock: lowStockOnly ? "true" : undefined,
-    page,
-    pageSize: PAGE_SIZE,
-  });
+  const { data, currentData, isFetching, isError, refetch } =
+    useGetProductsQuery({
+      ...query,
+      lowStock: lowStockOnly ? "true" : undefined,
+      page,
+      pageSize: PAGE_SIZE,
+    });
+  // Not while the same list is refreshed in the background.
+  const isChanging = isFetching && !currentData;
   const isFiltered = (Object.keys(noFilters) as (keyof Filters)[]).some(
     (key) => filters[key] !== noFilters[key]
   );
@@ -251,8 +254,8 @@ const Products = ({ initialSearch }: { initialSearch: string }) => {
         </div>
       ) : (
         <div
-          aria-busy={isFetching}
-          className={`transition-opacity ${isFetching ? "opacity-60" : ""}`}
+          aria-busy={isChanging}
+          className={`transition-opacity ${isChanging ? "opacity-60" : ""}`}
         >
           {view === "grid" ? (
             <div className={gridClass}>
@@ -273,7 +276,7 @@ const Products = ({ initialSearch }: { initialSearch: string }) => {
       )}
 
       {data && !isError && data.total > 0 && (
-        <Pagination {...data} disabled={isFetching} onChange={setPage} />
+        <Pagination {...data} disabled={isChanging} onChange={setPage} />
       )}
 
       {isCreating && <ProductFormModal onClose={() => setIsCreating(false)} />}

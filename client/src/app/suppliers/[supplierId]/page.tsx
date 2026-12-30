@@ -26,7 +26,7 @@ const SupplierPage = () => {
   const [isEditing, setIsEditing] = useState(false);
   const [page, setPage] = useState(1);
   const {
-    data: supplier,
+    currentData: supplier,
     isError,
     error,
     refetch,
@@ -42,7 +42,8 @@ const SupplierPage = () => {
       />
     );
   }
-  if (isError) {
+  // A failed refresh keeps what's on screen, and any open form.
+  if (isError && !supplier) {
     return <ErrorState title="Couldn't load the supplier." onRetry={refetch} />;
   }
   if (!supplier) {

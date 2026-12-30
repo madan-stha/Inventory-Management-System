@@ -30,11 +30,14 @@ const PurchaseOrders = () => {
   const [supplierId, setSupplierId] = useState("");
   const [page, setPage] = useState(1);
   const { data: suppliers = [] } = useGetSuppliersQuery();
-  const { data, isFetching, isError, refetch } = useGetPurchaseOrdersQuery({
-    status,
-    supplierId: supplierId || undefined,
-    page,
-  });
+  const { data, currentData, isFetching, isError, refetch } =
+    useGetPurchaseOrdersQuery({
+      status,
+      supplierId: supplierId || undefined,
+      page,
+    });
+  // Not while the same list is refreshed in the background.
+  const isChanging = isFetching && !currentData;
   const isFiltered = Boolean(status || supplierId);
 
   return (
@@ -96,12 +99,12 @@ const PurchaseOrders = () => {
       ) : (
         <>
           <div
-            aria-busy={isFetching}
+            aria-busy={isChanging}
             className="overflow-x-auto rounded-card border border-line bg-surface"
           >
             <OrdersTable orders={data.items} />
           </div>
-          <Pagination {...data} disabled={isFetching} onChange={setPage} />
+          <Pagination {...data} disabled={isChanging} onChange={setPage} />
         </>
       )}
     </div>

@@ -4,11 +4,13 @@ import morgan from "morgan";
 import { prisma } from "./lib/prisma";
 import { jsonReplacer } from "./lib/jsonReplacer";
 import { requireUser } from "./middleware/auth";
+import { announceChanges } from "./middleware/announceChanges";
 import { demoLimits } from "./middleware/demoLimits";
 import { errorHandler, notFound } from "./middleware/errorHandler";
 // ROUTE IMPORTS
 import authRoutes from "./routes/authRoutes";
 import dashboardRoutes from "./routes/dashboardRoutes";
+import liveRoutes from "./routes/liveRoutes";
 import productRoutes from "./routes/productRoutes";
 import purchaseOrderRoutes from "./routes/purchaseOrderRoutes";
 import userRoutes from "./routes/userRoutes";
@@ -49,9 +51,12 @@ app.use("/auth", authRoutes);
 // Everything below needs a signed-in user.
 app.use(requireUser);
 app.use(demoLimits);
+app.use("/live", liveRoutes);
+app.use("/users", userRoutes);
+// Everything below is shown on pages that update live.
+app.use(announceChanges);
 app.use("/dashboard", dashboardRoutes);
 app.use("/products", productRoutes);
-app.use("/users", userRoutes);
 app.use("/expenses", expenseRoutes);
 app.use("/exports", exportRoutes);
 app.use("/suppliers", supplierRoutes);

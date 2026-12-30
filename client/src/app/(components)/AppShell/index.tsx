@@ -8,6 +8,7 @@ import Logo from "@/app/(components)/Logo";
 import Navbar from "@/app/(components)/Navbar";
 import Sidebar from "@/app/(components)/Sidebar";
 import TabBar from "@/app/(components)/TabBar";
+import { useLiveUpdates } from "@/lib/useLiveUpdates";
 import { useIsSlow, wakingMessage } from "@/lib/useIsSlow";
 import { useGetCurrentUserQuery } from "@/state/api";
 
@@ -18,6 +19,7 @@ const AppShell = ({ children }: { children: ReactNode }) => {
   const { data: user, isError, isLoading, refetch } = useGetCurrentUserQuery();
   const isWaking = useIsSlow(isLoading);
   const isSignedOut = user === null;
+  useLiveUpdates(Boolean(user));
 
   useEffect(() => {
     if (!isSignedOut) return;

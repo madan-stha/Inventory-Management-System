@@ -36,8 +36,10 @@ const Dashboard = () => {
   const param = useSearchParams().get("range");
   const range = isRange(param) ? param : DEFAULT_RANGE;
   // While a new period loads, `data` is still the previous one.
-  const { data, isFetching, isError, refetch } =
+  const { data, currentData, isFetching, isError, refetch } =
     useGetDashboardMetricsQuery(range);
+  // Not while the same list is refreshed in the background.
+  const isChanging = isFetching && !currentData;
 
   return (
     <div className="flex flex-col gap-5">
@@ -68,9 +70,9 @@ const Dashboard = () => {
       ) : (
         <div
           className={`flex flex-col gap-5 transition-opacity ${
-            data && isFetching ? "opacity-60" : ""
+            data && isChanging ? "opacity-60" : ""
           }`}
-          aria-busy={isFetching}
+          aria-busy={isChanging}
         >
           {data ? <KpiStrip data={data} /> : <Skeleton className="h-28" />}
           <div className="grid gap-5 lg:grid-cols-3">

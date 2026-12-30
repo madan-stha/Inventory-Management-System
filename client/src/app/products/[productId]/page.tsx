@@ -14,6 +14,7 @@ import Dialog, { DialogBody, DialogFooter } from "@/app/(components)/Dialog";
 import ErrorState from "@/app/(components)/ErrorState";
 import { FormError } from "@/app/(components)/Field";
 import Header from "@/app/(components)/Header";
+import LiveNumber from "@/app/(components)/LiveNumber";
 import ProductImage from "@/app/(components)/ProductImage";
 import Rating from "@/app/(components)/Rating";
 import Skeleton from "@/app/(components)/Skeleton";
@@ -75,7 +76,7 @@ const ProductDetail = () => {
   const [restoreProduct, restoreState] = useRestoreProductMutation();
 
   const {
-    data: product,
+    currentData: product,
     isError,
     error,
     refetch,
@@ -99,7 +100,8 @@ const ProductDetail = () => {
       </div>
     );
   }
-  if (isError) {
+  // A failed refresh keeps what's on screen, and any open form.
+  if (isError && !product) {
     return <ErrorState title="Couldn't load the product." onRetry={refetch} />;
   }
   if (!product) {
@@ -236,7 +238,7 @@ const ProductDetail = () => {
           label="In stock"
           value={
             <span className={isLow ? "text-warn" : undefined}>
-              {product.stockQuantity.toLocaleString()}
+              <LiveNumber value={product.stockQuantity} />
             </span>
           }
         >

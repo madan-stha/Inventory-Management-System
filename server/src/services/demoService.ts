@@ -1,5 +1,6 @@
 import { DEMO_USER_ID, type User } from "@inventory/shared";
 import { isDemoOn } from "../lib/demo";
+import { announceChange } from "../lib/liveUpdates";
 import { HttpError } from "../lib/httpError";
 import { prisma } from "../lib/prisma";
 import { LOAD_TIMEOUT_MS, loadSampleData } from "../sampleData/load";
@@ -17,7 +18,7 @@ export async function refreshDemoData() {
   const day = today();
   if (await prisma.demoResets.findUnique({ where: { day } })) return;
 
-  await prisma.$transaction(
+  const isLoaded = await prisma.$transaction(
     async (tx) => {
       // A second request waits here until the first has finished, then finds
       // the day taken.
@@ -25,13 +26,15 @@ export async function refreshDemoData() {
         data: { day },
         skipDuplicates: true,
       });
-      if (count === 0) return;
+      if (count === 0) return false;
       await tx.demoResets.deleteMany({ where: { day: { not: day } } });
       await loadSampleData(tx);
       console.info(`Loaded fresh sample data for the demo (${day}).`);
+      return true;
     },
     { timeout: LOAD_TIMEOUT_MS }
   );
+  if (isLoaded) announceChange();
 }
 
 /** Sign a visitor in to the account that everyone in the demo shares. */

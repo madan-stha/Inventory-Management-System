@@ -111,12 +111,13 @@ const StockHistory = ({ productId }: { productId: string }) => {
     page: 0,
     pageSize: 10,
   });
-  const { data, isFetching, isError, refetch } = useGetProductMovementsQuery({
-    productId,
-    page: paginationModel.page + 1,
-    pageSize: paginationModel.pageSize,
-    ...(type && { type }),
-  });
+  const { data, currentData, isFetching, isError, refetch } =
+    useGetProductMovementsQuery({
+      productId,
+      page: paginationModel.page + 1,
+      pageSize: paginationModel.pageSize,
+      ...(type && { type }),
+    });
 
   return (
     <section>
@@ -154,7 +155,7 @@ const StockHistory = ({ productId }: { productId: string }) => {
           columns={columns}
           getRowId={(row) => row.movementId}
           rowCount={data?.total ?? 0}
-          loading={isFetching}
+          loading={isFetching && !currentData}
           paginationMode="server"
           paginationModel={paginationModel}
           onPaginationModelChange={setPaginationModel}
