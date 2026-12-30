@@ -2,18 +2,21 @@
 
 import { useEffect, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { isDemoUser } from "@inventory/shared";
 import ErrorState from "@/app/(components)/ErrorState";
 import Logo from "@/app/(components)/Logo";
 import Navbar from "@/app/(components)/Navbar";
 import Sidebar from "@/app/(components)/Sidebar";
 import TabBar from "@/app/(components)/TabBar";
+import { useIsSlow, wakingMessage } from "@/lib/useIsSlow";
 import { useGetCurrentUserQuery } from "@/state/api";
 
 /** The navigation around every page, for signed-in users only. */
 const AppShell = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
   const pathname = usePathname();
-  const { data: user, isError, refetch } = useGetCurrentUserQuery();
+  const { data: user, isError, isLoading, refetch } = useGetCurrentUserQuery();
+  const isWaking = useIsSlow(isLoading);
   const isSignedOut = user === null;
 
   useEffect(() => {
@@ -30,6 +33,12 @@ const AppShell = ({ children }: { children: ReactNode }) => {
         <Sidebar />
         <div className="flex min-w-0 flex-1 flex-col">
           <Navbar />
+          {isDemoUser(user) && (
+            <p className="bg-brand-soft px-4 py-2 text-[13px] text-brand md:px-7">
+              <strong>You&apos;re in the demo.</strong> Try anything: visitors
+              share this sample data, and it&apos;s reset every day.
+            </p>
+          )}
           <main className="flex-1 px-4 pb-24 pt-6 md:px-7 md:pb-8">
             {children}
           </main>
@@ -46,8 +55,8 @@ const AppShell = ({ children }: { children: ReactNode }) => {
       ) : (
         <>
           <Logo className="h-10 w-10 motion-safe:animate-pulse" />
-          <p role="status" className="text-muted">
-            Loading…
+          <p role="status" className="text-center text-muted">
+            {isWaking ? wakingMessage : "Loading…"}
           </p>
         </>
       )}

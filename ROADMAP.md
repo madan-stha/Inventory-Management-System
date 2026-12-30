@@ -68,7 +68,7 @@ These are what reviewers will remember.
 
 Goal: a reviewer understands it in 60 seconds without cloning.
 
-- [ ] Deploy: client on Vercel, API on Render/Railway/Fly, database on Neon/Supabase. Add a **one-click demo login** with seeded data that resets nightly.
+- [x] Deploy: client on Vercel, API on Render, database on Neon. A **one-click demo login** with sample data that resets daily.
 - [ ] Rebrand away from "EdStock": your own name, logo, favicon and colour palette. Replace the "img" placeholders with real product images (S3/Cloudinary upload).
 - [ ] README rewrite: hero GIF, live demo link, feature list, architecture diagram, ER diagram, tech decisions ("why RTK Query", "why transactions for stock"), test/CI badges.
 - [ ] A 2-minute Loom walkthrough, a short write-up/case study, and pin the repo on your GitHub profile.

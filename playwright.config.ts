@@ -17,13 +17,14 @@ export default defineConfig({
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     {
-      // Uses the test database, emptied first.
+      // Uses the test database, with only the demo's sample data.
       command: "npm run start:test -w server",
       url: `${apiUrl}/health`,
       env: {
         PORT: String(API_PORT),
         ADMIN_EMAIL: admin.email,
         ADMIN_PASSWORD: admin.password,
+        DEMO_MODE: "true",
       },
     },
     {

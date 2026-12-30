@@ -23,3 +23,7 @@ services:
       # Loads the sample data on first start only (skipped if products exist).
       - key: SEED_DATABASE
         value: "true"
+      # Set to "true" to let visitors in without an account. Replaces all
+      # products, sales and other business data with sample data once a day.
+      - key: DEMO_MODE
+        sync: false

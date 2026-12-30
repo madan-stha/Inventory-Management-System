@@ -22,6 +22,7 @@ import type {
   RecordSaleInput,
   SavePurchaseOrderInput,
   SaveSupplierInput,
+  SignInOptions,
   StockAdjustmentInput,
   StockMovement,
   Supplier,
@@ -307,6 +308,13 @@ export const api = createApi({
       query: (body) => ({ url: "/auth/login", method: "POST", body }),
       invalidatesTags: (user) => (user ? ["CurrentUser"] : []),
     }),
+    getSignInOptions: build.query<SignInOptions, void>({
+      query: () => "/auth/options",
+    }),
+    openDemo: build.mutation<User, void>({
+      query: () => ({ url: "/auth/demo", method: "POST" }),
+      invalidatesTags: (user) => (user ? ["CurrentUser"] : []),
+    }),
     logOut: build.mutation<void, void>({
       query: () => ({ url: "/auth/logout", method: "POST" }),
     }),
@@ -367,6 +375,8 @@ export const {
   useAdjustStockMutation,
   useGetCurrentUserQuery,
   useLogInMutation,
+  useGetSignInOptionsQuery,
+  useOpenDemoMutation,
   useLogOutMutation,
   useChangePasswordMutation,
   useGetUsersQuery,

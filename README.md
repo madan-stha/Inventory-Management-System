@@ -4,6 +4,8 @@
 
 A full-stack inventory dashboard for tracking products, stock levels, sales, purchases and expenses.
 
+**[Try the live demo](https://inventorymanagementsys.vercel.app)**: click "Try the demo", no account needed. The free server sleeps when nobody visits, so the first page can take up to a minute.
+
 - **Front end:** Next.js 16 (App Router), React 19, Redux Toolkit Query, MUI DataGrid, Recharts and Tailwind CSS, with dark mode
 - **Back end:** Express, Prisma and PostgreSQL
 - **Shared:** Zod schemas, so the server and the client form validate input with the same rules
@@ -43,6 +45,15 @@ The API checks the role on every request; the client only hides what a role can'
 - **One address:** the browser sends API requests to the client's own `/api`, which forwards them to the API, so the cookie is never a third-party one.
 - The 29 sample users have no password, so they can't sign in until an admin sets one.
 
+### Public demo
+
+With `DEMO_MODE=true`, the sign-in page has a "Try the demo" button that lets visitors in without an account:
+
+- **Shared account:** every visitor is the same manager, with no password. Managers can't see users or their email addresses.
+- **Fresh data every day:** all products, sales and other business data are replaced with sample data ending today; accounts that can sign in are kept. This runs when the API starts or someone opens the demo, at most once a day (UTC), because a free server sleeps too much for a timer.
+- **Limits:** visitors can't add image links, since everyone would see them, and together can make 600 changes an hour.
+- Turning it off ends every visitor's session. Never turn it on with real data in the database.
+
 ## Project structure
 
 This repository uses npm workspaces:
@@ -52,11 +63,12 @@ This repository uses npm workspaces:
 ├── docker-compose.yml   Postgres + API + client
 ├── shared/   @inventory/shared: Zod schemas and types used by server and client
 ├── server/   Express + Prisma REST API
-│   ├── prisma/          schema, migrations, seed script and sample-data generator
+│   ├── prisma/          schema and migrations
 │   └── src/
 │       ├── controllers/ request handlers
 │       ├── routes/      Express routers
 │       ├── middleware/  validation and central error handling
+│       ├── sampleData/  generates and loads two years of sample history
 │       └── lib/         shared Prisma client, async handler, HttpError
 └── client/   Next.js front end
     └── src/
@@ -123,8 +135,8 @@ Then open http://localhost:3000 and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWO
 
 ## Tests
 
-- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover signing in, what each role may do, sales, purchases, adjustments, purchase orders, CSV files, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
-- **Browser tests** (Playwright, in `e2e`): one creates a product, sells and restocks it, and checks the dashboard; another orders from a new supplier and receives it; another imports and exports products; the last adds a staff member and checks what they can see.
+- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover signing in, what each role may do, sales, purchases, adjustments, purchase orders, CSV files, the demo, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
+- **Browser tests** (Playwright, in `e2e`): one creates a product, sells and restocks it, and checks the dashboard; another orders from a new supplier and receives it; another imports and exports products; another visits the demo; the last adds a staff member and checks what they can see.
 
 ```bash
 npm test
@@ -214,6 +226,8 @@ Base URL: `http://localhost:8000`
 | `POST`   | `/users`                            | Add a user (admin)                                                                                    |
 | `PATCH`  | `/users/:userId`                    | Edit a user: `name`, `email`, `role`, `isActive`, `password` (admin)                                  |
 | `POST`   | `/auth/login`                       | Sign in with `email` and `password`; sets the session cookie                                          |
+| `GET`    | `/auth/options`                     | Whether the demo is on                                                                                |
+| `POST`   | `/auth/demo`                        | Open the demo without an account; `404` when it's off                                                 |
 | `POST`   | `/auth/logout`                      | Sign out                                                                                              |
 | `GET`    | `/auth/me`                          | The signed-in user                                                                                    |
 | `POST`   | `/auth/password`                    | Change your own password (`currentPassword`, `newPassword`)                                           |
@@ -335,7 +349,7 @@ Content-Type: application/json
 
 ### Sample data
 
-`npm run seed` replaces all products, sales and other business data, but keeps accounts that have a password. It takes the product catalogue and users from `prisma/seedData`, adds five suppliers, SKUs, categories and reorder levels, then simulates two years of trading up to today (`prisma/sampleData.ts`): weekday and weekend sales with a few best sellers, restocking purchases when stock runs low, and monthly salaries, office and professional costs. One supplier has missed its deliveries for the last two months, so a few products are low or out of stock. Every history starts with an opening-stock entry and every sale and purchase has its stock movement, so product histories and stock levels agree. The random generator has a fixed seed, so the data has the same shape on every run; only the dates follow the current day.
+`npm run seed` replaces all products, sales and other business data, but keeps accounts that have a password. It takes the product catalogue and users from `src/sampleData`, adds five suppliers, SKUs, categories and reorder levels, then simulates two years of trading up to today (`src/sampleData/generate.ts`): weekday and weekend sales with a few best sellers, restocking purchases when stock runs low, and monthly salaries, office and professional costs. One supplier has missed its deliveries for the last two months, so a few products are low or out of stock, and still owes a purchase order; other orders are received or still a draft. Every history starts with an opening-stock entry and every sale and purchase has its stock movement, so product histories and stock levels agree. The random generator has a fixed seed, so the data has the same shape on every run; only the dates follow the current day.
 
 ### Errors
 

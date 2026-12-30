@@ -2,6 +2,7 @@ import type { Server } from "http";
 import dotenv from "dotenv";
 import { app } from "./app";
 import { prisma } from "./lib/prisma";
+import { refreshDemoData } from "./services/demoService";
 import { ensureAdmin } from "./services/userService";
 
 dotenv.config();
@@ -16,6 +17,10 @@ async function start() {
   const port = process.env.PORT || 3001;
   server = app.listen(port, () => {
     console.info(`Server running on port ${port}`);
+  });
+  // After listening: it takes a moment, and visitors can already sign in.
+  await refreshDemoData().catch((error) => {
+    console.error("Could not refresh the demo data:", error);
   });
 }
 void start();

@@ -12,6 +12,7 @@ import Field, { controlProps, FormError } from "@/app/(components)/Field";
 import Logo from "@/app/(components)/Logo";
 import { readApiError } from "@/lib/apiError";
 import { useGetCurrentUserQuery, useLogInMutation } from "@/state/api";
+import DemoCard from "./DemoCard";
 
 /** Only pages of this site, so a crafted link can't send people elsewhere. */
 const safePage = (next: string | null) => {
@@ -56,42 +57,45 @@ const LoginForm = () => {
   };
 
   return (
-    <form
-      onSubmit={handleSubmit}
-      noValidate
-      className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 md:p-6"
-    >
-      <h1 className="font-display text-2xl font-semibold">Sign in</h1>
-      {formError && <FormError message={formError} />}
-      <Field id="email" label="Email" error={fieldErrors.email?.[0]}>
-        <input
-          type="email"
-          autoComplete="username"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          {...controlProps("email", fieldErrors.email?.[0])}
-        />
-      </Field>
-      <Field id="password" label="Password" error={fieldErrors.password?.[0]}>
-        <input
-          type="password"
-          autoComplete="current-password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          {...controlProps("password", fieldErrors.password?.[0])}
-        />
-      </Field>
-      <Button
-        type="submit"
-        variant="primary"
-        disabled={isLoading || Boolean(user)}
+    <>
+      <DemoCard isSignedIn={Boolean(user)} />
+      <form
+        onSubmit={handleSubmit}
+        noValidate
+        className="flex flex-col gap-4 rounded-card border border-line bg-surface p-5 md:p-6"
       >
-        {isLoading ? "Signing in..." : "Sign in"}
-      </Button>
-      <p className="text-xs text-muted">
-        No account, or forgot your password? Ask an admin.
-      </p>
-    </form>
+        <h1 className="font-display text-2xl font-semibold">Sign in</h1>
+        {formError && <FormError message={formError} />}
+        <Field id="email" label="Email" error={fieldErrors.email?.[0]}>
+          <input
+            type="email"
+            autoComplete="username"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            {...controlProps("email", fieldErrors.email?.[0])}
+          />
+        </Field>
+        <Field id="password" label="Password" error={fieldErrors.password?.[0]}>
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            {...controlProps("password", fieldErrors.password?.[0])}
+          />
+        </Field>
+        <Button
+          type="submit"
+          variant="primary"
+          disabled={isLoading || Boolean(user)}
+        >
+          {isLoading ? "Signing in..." : "Sign in"}
+        </Button>
+        <p className="text-xs text-muted">
+          No account, or forgot your password? Ask an admin.
+        </p>
+      </form>
+    </>
   );
 };
 

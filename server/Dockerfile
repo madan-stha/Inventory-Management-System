@@ -16,7 +16,7 @@ COPY client/package.json client/
 # them so package install scripts (e.g. Prisma engine downloads) can still run.
 RUN npm pkg delete scripts.prepare scripts.postinstall
 
-# ── build: compile shared, server and the seed script ────────────────
+# ── build: compile shared and server ─────────────────────────────────
 FROM manifests AS build
 RUN npm ci -w @inventory/shared -w server
 COPY shared shared
@@ -24,8 +24,7 @@ COPY server server
 RUN npm run build -w @inventory/shared \
  && cd server \
  && npx prisma generate \
- && npm run build \
- && npm run build:seed
+ && npm run build
 
 # ── runtime: production dependencies + compiled output only ──────────
 FROM manifests AS runtime
@@ -36,7 +35,6 @@ COPY --from=build /app/shared/dist shared/dist
 COPY server/prisma server/prisma
 RUN cd server && npx prisma generate
 COPY --from=build /app/server/dist server/dist
-COPY --from=build /app/server/dist-seed server/dist-seed
 COPY server/docker-entrypoint.sh server/
 
 WORKDIR /app/server

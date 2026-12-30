@@ -53,6 +53,7 @@ test("import products from a spreadsheet, then export them", async ({
   ).toBeVisible();
 
   await page.getByLabel("Main").getByRole("link", { name: "Products" }).click();
+  await page.getByPlaceholder("Filter by name or SKU").fill("IMP-1");
   await expect(page.getByRole("link", { name: /Rosé/ })).toBeVisible();
   await page.getByRole("button", { name: "Export" }).click();
   const downloading = page.waitForEvent("download");

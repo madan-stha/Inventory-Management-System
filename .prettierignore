@@ -4,6 +4,6 @@ dist
 coverage
 package-lock.json
 server/prisma/migrations
-server/prisma/seedData
+server/src/sampleData/*.json
 playwright-report
 test-results

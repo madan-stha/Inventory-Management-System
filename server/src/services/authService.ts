@@ -1,5 +1,6 @@
 import { createHash, randomBytes } from "crypto";
-import type { LoginInput, User } from "@inventory/shared";
+import { isDemoUser, type LoginInput, type User } from "@inventory/shared";
+import { isDemoOn } from "../lib/demo";
 import { HttpError } from "../lib/httpError";
 import {
   clearAttempts,
@@ -51,19 +52,24 @@ export async function logIn({ email, password }: LoginInput) {
   }
   clearAttempts(email);
 
+  const { passwordHash: _hidden, ...user } = found;
+  return { token: await createSession(user.userId), user };
+}
+
+/** Start a session and return the token for its cookie. */
+export async function createSession(userId: string) {
   const token = randomBytes(32).toString("base64url");
   await prisma.$transaction([
     prisma.sessions.deleteMany({ where: { expiresAt: { lt: new Date() } } }),
     prisma.sessions.create({
       data: {
         tokenHash: hashToken(token),
-        userId: found.userId,
+        userId,
         expiresAt: new Date(Date.now() + SESSION_DAYS * 24 * 60 * 60 * 1000),
       },
     }),
   ]);
-  const { passwordHash: _hidden, ...user } = found;
-  return { token, user };
+  return token;
 }
 
 /** The user behind a session cookie, or null if it's no longer valid. */
@@ -75,6 +81,8 @@ export async function findSessionUser(token: string): Promise<User | null> {
   if (!session || session.expiresAt <= new Date() || !session.user.isActive) {
     return null;
   }
+  // Turning the demo off also ends the sessions already open.
+  if (isDemoUser(session.user) && !isDemoOn()) return null;
   return session.user;
 }
 

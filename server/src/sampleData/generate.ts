@@ -2,7 +2,8 @@ import { randomUUID } from "crypto";
 
 /**
  * Builds two years of believable trading history ending today: sales, restocking
- * purchases, monthly expenses and the matching stock movements. A fixed random
+ * purchases, purchase orders, monthly expenses and the matching stock
+ * movements. A fixed random
  * seed makes the shape of the data the same on every run; only the dates move
  * so the dashboard's "last 30 days" always has something to show.
  */
@@ -140,6 +141,7 @@ export function generateSampleData(products: SeedProduct[], now = new Date()) {
     quantity: number;
     unitCost: number;
     totalCost: number;
+    orderId?: string;
   }[] = [];
   const movements: {
     productId: string;
@@ -260,7 +262,75 @@ export function generateSampleData(products: SeedProduct[], now = new Date()) {
     if (random() < 0.08) addExpense("Office", 40, 320);
   }
 
+  // The latest deliveries came from purchase orders. The late supplier still
+  // owes one, and another order is waiting to be placed.
+  const supplierOf = (productId: string) =>
+    SUPPLIERS[
+      supplierIndex[products.findIndex((p) => p.productId === productId)]
+    ].name;
+  const runningLow = (supplier: number, count: number) =>
+    products
+      .map((product, i) => ({ ...state[i], productId: product.productId, i }))
+      .filter(({ i }) => supplierIndex[i] === supplier)
+      .sort((a, b) => a.stock / a.reorderLevel - b.stock / b.reorderLevel)
+      .slice(0, count)
+      .map(({ productId, reorderLevel, unitCost }) => ({
+        productId,
+        quantity: reorderLevel * 2,
+        unitCost,
+        receivedQuantity: null as number | null,
+      }));
+  const late = SUPPLIERS.length - 1;
+  const orderedAt = new Date(today - 21 * DAY_MS + 10 * 3600 * 1000);
+  const orders = [
+    ...purchases.slice(-6).map((purchase) => {
+      const orderId = randomUUID();
+      purchase.orderId = orderId;
+      const placedAt = new Date(purchase.timestamp.getTime() - 7 * DAY_MS);
+      const { productId, quantity, unitCost } = purchase;
+      return {
+        orderId,
+        supplierName: supplierOf(productId),
+        status: "RECEIVED" as const,
+        note: null as string | null,
+        createdAt: placedAt,
+        orderedAt: placedAt as Date | null,
+        receivedAt: purchase.timestamp as Date | null,
+        items: [
+          {
+            productId,
+            quantity,
+            unitCost,
+            receivedQuantity: quantity as number | null,
+          },
+        ],
+      };
+    }),
+    {
+      orderId: randomUUID(),
+      supplierName: SUPPLIERS[late].name,
+      status: "ORDERED" as const,
+      note: "Late: ask when this will arrive",
+      createdAt: orderedAt,
+      orderedAt,
+      receivedAt: null,
+      items: runningLow(late, 3),
+    },
+    {
+      orderId: randomUUID(),
+      supplierName: SUPPLIERS[0].name,
+      status: "DRAFT" as const,
+      note: null,
+      createdAt: new Date(today - 9 * 3600 * 1000),
+      orderedAt: null,
+      receivedAt: null,
+      items: runningLow(0, 2),
+    },
+    // Numbered in this order.
+  ].sort((a, b) => a.createdAt.getTime() - b.createdAt.getTime());
+
   return {
+    orders,
     products: products.map((product, i) => ({
       productId: product.productId,
       name: product.name,

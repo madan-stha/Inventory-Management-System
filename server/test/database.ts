@@ -52,5 +52,6 @@ export async function clearDatabase(prisma: PrismaClient) {
     prisma.products.deleteMany(),
     prisma.suppliers.deleteMany(),
     prisma.users.deleteMany(), // and their sessions
+    prisma.demoResets.deleteMany(),
   ]);
 }
