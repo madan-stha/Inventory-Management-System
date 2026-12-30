@@ -6,6 +6,8 @@ import type {
   DashboardMetrics,
   DashboardRange,
   Expense,
+  ImportProductsInput,
+  ImportResult,
   LoginInput,
   ManagedUser,
   MovementQueryInput,
@@ -132,6 +134,14 @@ export const api = createApi({
         "Suppliers",
         "DashboardMetrics",
       ],
+    }),
+    /** With dryRun, only checks the rows. */
+    importProducts: build.mutation<ImportResult, ImportProductsInput>({
+      query: (body) => ({ url: "/products/import", method: "POST", body }),
+      invalidatesTags: (result) =>
+        result && result.created > 0
+          ? ["Products", "Categories", "Suppliers", "DashboardMetrics"]
+          : [],
     }),
     updateProduct: build.mutation<
       Product,
@@ -333,6 +343,7 @@ export const {
   useGetDashboardMetricsQuery,
   useGetProductsQuery,
   useCreateProductMutation,
+  useImportProductsMutation,
   useUpdateProductMutation,
   useArchiveProductMutation,
   useRestoreProductMutation,

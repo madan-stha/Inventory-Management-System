@@ -10,17 +10,18 @@ A full-stack inventory dashboard for tracking products, stock levels, sales, pur
 
 ## Features
 
-| Page                | What it shows                                                                                                                                                             |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**       | Revenue, sales, units, purchases and expenses for the last 7/30/90 days or 12 months, each compared with the previous period; popular products by units sold; stock value |
-| **Inventory**       | Every product in a server-paginated, sortable data grid with SKU, category, supplier and stock status; filter by low stock or show archived products                      |
-| **Products**        | Product cards with image, SKU, category and stock badge; search by name or SKU, filter by category or low stock; create products                                          |
-| **Product detail**  | Edit, archive and restore; record sales, purchases and stock adjustments; full stock history (audit trail)                                                                |
-| **Purchase orders** | Order from a supplier: draft, ordered, received or cancelled; receiving adds what arrived to the stock                                                                    |
-| **Suppliers**       | Contact details, products with stock and what's on order, and past orders                                                                                                 |
-| **Users**           | Admins only: add people, set their role and password, and deactivate accounts                                                                                             |
-| **Expenses**        | Expenses by category, with category and date filters and a pie chart                                                                                                      |
-| **Settings**        | Your account and password; theme, sidebar and products view, saved in the browser                                                                                         |
+| Page                  | What it shows                                                                                                                                                             |
+| --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**         | Revenue, sales, units, purchases and expenses for the last 7/30/90 days or 12 months, each compared with the previous period; popular products by units sold; stock value |
+| **Inventory**         | Every product in a server-paginated, sortable data grid with SKU, category, supplier and stock status; filter by low stock or show archived products                      |
+| **Products**          | Product cards with image, SKU, category and stock badge; search by name or SKU, filter by category or low stock; create products                                          |
+| **Product detail**    | Edit, archive and restore; record sales, purchases and stock adjustments; full stock history (audit trail)                                                                |
+| **Import and export** | Add up to 1,000 products from a CSV file, checked before anything is saved; download products, sales or purchases as CSV                                                  |
+| **Purchase orders**   | Order from a supplier: draft, ordered, received or cancelled; receiving adds what arrived to the stock                                                                    |
+| **Suppliers**         | Contact details, products with stock and what's on order, and past orders                                                                                                 |
+| **Users**             | Admins only: add people, set their role and password, and deactivate accounts                                                                                             |
+| **Expenses**          | Expenses by category, with category and date filters and a pie chart                                                                                                      |
+| **Settings**          | Your account and password; theme, sidebar and products view, saved in the browser                                                                                         |
 
 The API validates every request. When input is invalid it returns a `400` that lists the error for each field, and the create-product form shows those same messages under each input.
 
@@ -28,11 +29,11 @@ The API validates every request. When input is invalid it returns a `400` that l
 
 Everything except the sign-in page needs an account. Each role can also do what the ones before it can:
 
-| Role        | Can                                                                                                       |
-| ----------- | --------------------------------------------------------------------------------------------------------- |
-| **Staff**   | View everything except users; record sales, purchases and stock adjustments; receive purchase orders      |
-| **Manager** | Add, edit, archive and restore products; add and edit suppliers; create, place and cancel purchase orders |
-| **Admin**   | Add and edit users, set roles and passwords, deactivate accounts                                          |
+| Role        | Can                                                                                                               |
+| ----------- | ----------------------------------------------------------------------------------------------------------------- |
+| **Staff**   | View everything except users; record sales, purchases and stock adjustments; receive purchase orders              |
+| **Manager** | Add, import, edit, archive and restore products; add and edit suppliers; create, place and cancel purchase orders |
+| **Admin**   | Add and edit users, set roles and passwords, deactivate accounts                                                  |
 
 The API checks the role on every request; the client only hides what a role can't use. The stock history shows who made each change.
 
@@ -122,8 +123,8 @@ Then open http://localhost:3000 and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWO
 
 ## Tests
 
-- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover signing in, what each role may do, sales, purchases, adjustments, purchase orders, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
-- **Browser tests** (Playwright, in `e2e`): one creates a product, sells and restocks it, and checks the dashboard; another orders from a new supplier and receives it; the last adds a staff member and checks what they can see.
+- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover signing in, what each role may do, sales, purchases, adjustments, purchase orders, CSV files, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
+- **Browser tests** (Playwright, in `e2e`): one creates a product, sells and restocks it, and checks the dashboard; another orders from a new supplier and receives it; another imports and exports products; the last adds a staff member and checks what they can see.
 
 ```bash
 npm test
@@ -189,6 +190,10 @@ Base URL: `http://localhost:8000`
 | `DELETE` | `/products/:productId`              | Archive (soft delete): hidden from lists, no new stock movements, history kept                        |
 | `POST`   | `/products/:productId/restore`      | Restore an archived product                                                                           |
 | `GET`    | `/products/categories`              | Categories in use                                                                                     |
+| `POST`   | `/products/import`                  | Check or add up to 1,000 products (manager)                                                           |
+| `GET`    | `/exports/products.csv`             | Active products, in the columns importing reads                                                       |
+| `GET`    | `/exports/sales.csv`                | Sales from `from` to `to` (dates, UTC, at most 366 days)                                              |
+| `GET`    | `/exports/purchases.csv`            | Purchases, with the same range                                                                        |
 | `GET`    | `/suppliers`                        | Suppliers, with how many products they have and how many are low                                      |
 | `POST`   | `/suppliers`                        | Add a supplier (manager)                                                                              |
 | `GET`    | `/suppliers/:supplierId`            | One supplier, with its products, what's on order and the last cost                                    |
@@ -269,6 +274,22 @@ Content-Type: application/json
 
 Returns `201` with the created product. After that, stock only changes through sales, purchases and adjustments, so every change is in the history. A duplicate SKU returns `409` with the error attached to the `sku` field.
 
+### Import products
+
+The client reads the CSV file and sends its cells as text; the server turns them into products, so the preview and the import can't disagree.
+
+```http
+POST /products/import
+Content-Type: application/json
+
+{ "dryRun": true, "rows": [{ "name": "Fern", "price": "$1,234.50", "stockQuantity": "12" }] }
+```
+
+- Each row can have `sku`, `name`, `category`, `supplier` (the name of an existing one), `price`, `stockQuantity`, `reorderLevel`, `rating` and `imageUrl`. The response lists the errors of every row.
+- If any row has an error, nothing is added. Importing only adds products: a SKU that already exists is an error.
+- Files can use commas, semicolons or tabs, and numbers like `1,234.50` or `1.234,50`. Three digits after a single comma or dot are read as thousands.
+- In exported files, text that a spreadsheet would run as a formula starts with an apostrophe; importing removes it.
+
 ### Low stock
 
 A product is low on stock when `stockQuantity <= reorderLevel`. The bell in the header lists those products (emptiest first), the dashboard counts them, and the Products and Inventory pages can filter to them.
@@ -333,6 +354,7 @@ Every error response is JSON with a `message`, plus `details` when there is more
 | `401`  | Not signed in, or a wrong email or password                                              |
 | `403`  | Your role doesn't allow it                                                               |
 | `404`  | Unknown route, or the record doesn't exist                                               |
+| `413`  | The request is too large                                                                 |
 | `409`  | Not enough stock, or a record with that unique value (e.g. `productId`) already exists   |
 | `429`  | Too many failed sign-ins for this email                                                  |
 | `500`  | Unexpected server error (the details are logged on the server, never sent to the client) |

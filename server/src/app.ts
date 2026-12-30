@@ -11,6 +11,7 @@ import dashboardRoutes from "./routes/dashboardRoutes";
 import productRoutes from "./routes/productRoutes";
 import purchaseOrderRoutes from "./routes/purchaseOrderRoutes";
 import userRoutes from "./routes/userRoutes";
+import exportRoutes from "./routes/exportRoutes";
 import expenseRoutes from "./routes/expenseRoutes";
 import stockRoutes from "./routes/stockRoutes";
 import supplierRoutes from "./routes/supplierRoutes";
@@ -18,6 +19,8 @@ import supplierRoutes from "./routes/supplierRoutes";
 // CONFIGURATIONS
 export const app = express();
 app.set("json replacer", jsonReplacer);
+// A file of 1,000 products is larger than the usual limit of 100 kB.
+app.use("/products/import", express.json({ limit: "4mb" }));
 app.use(express.json());
 app.use(express.urlencoded({ extended: false }));
 app.use(helmet());
@@ -48,6 +51,7 @@ app.use("/dashboard", dashboardRoutes);
 app.use("/products", productRoutes);
 app.use("/users", userRoutes);
 app.use("/expenses", expenseRoutes);
+app.use("/exports", exportRoutes);
 app.use("/suppliers", supplierRoutes);
 app.use("/purchase-orders", purchaseOrderRoutes);
 app.use("/", stockRoutes); // /sales, /purchases, /stock-adjustments

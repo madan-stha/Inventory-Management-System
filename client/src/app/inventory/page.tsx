@@ -16,6 +16,7 @@ import {
 } from "@inventory/shared";
 import { Product, useGetProductsQuery } from "@/state/api";
 import Header from "@/app/(components)/Header";
+import { ExportButton } from "@/app/(components)/ExportDialog";
 import ErrorState from "@/app/(components)/ErrorState";
 import ProductImage from "@/app/(components)/ProductImage";
 import StockBadge, { isLowStock } from "@/app/(components)/StockBadge";
@@ -174,16 +175,19 @@ const Inventory = () => {
 
   return (
     <div className="flex flex-col gap-5">
-      <div>
-        <Header name="Inventory" />
-        <p className="mt-1 min-h-5 text-muted">
-          {data &&
-            `${data.total.toLocaleString()} ${
-              view === "archived" ? "archived " : ""
-            }${data.total === 1 ? "product" : "products"}${
-              search || view === "low" ? " match" : ""
-            }`}
-        </p>
+      <div className="flex items-end justify-between gap-3">
+        <div>
+          <Header name="Inventory" />
+          <p className="mt-1 min-h-5 text-muted">
+            {data &&
+              `${data.total.toLocaleString()} ${
+                view === "archived" ? "archived " : ""
+              }${data.total === 1 ? "product" : "products"}${
+                search || view === "low" ? " match" : ""
+              }`}
+          </p>
+        </div>
+        <ExportButton />
       </div>
 
       {isError ? (
