@@ -17,7 +17,7 @@ test("a visitor opens the demo and receives an order", async ({ page }) => {
     .getByRole("link")
     .first()
     .click();
-  await page.getByRole("button", { name: "Receive" }).click();
+  await page.getByRole("button", { name: "Receive", exact: true }).click();
   await page.getByRole("button", { name: "Add to stock" }).click();
   await expect(
     page.getByText("Received", { exact: true }).first()
