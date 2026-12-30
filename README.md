@@ -10,15 +10,17 @@ A full-stack inventory dashboard for tracking products, stock levels, sales, pur
 
 ## Features
 
-| Page               | What it shows                                                                                                                                                             |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Dashboard**      | Revenue, sales, units, purchases and expenses for the last 7/30/90 days or 12 months, each compared with the previous period; popular products by units sold; stock value |
-| **Inventory**      | Every product in a server-paginated, sortable data grid with SKU, category, supplier and stock status; filter by low stock or show archived products                      |
-| **Products**       | Product cards with image, SKU, category and stock badge; search by name or SKU, filter by category or low stock; create products                                          |
-| **Product detail** | Edit, archive and restore; record sales, purchases and stock adjustments; full stock history (audit trail)                                                                |
-| **Users**          | Admins only: add people, set their role and password, and deactivate accounts                                                                                             |
-| **Expenses**       | Expenses by category, with category and date filters and a pie chart                                                                                                      |
-| **Settings**       | Your account and password; theme, sidebar and products view, saved in the browser                                                                                         |
+| Page                | What it shows                                                                                                                                                             |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Dashboard**       | Revenue, sales, units, purchases and expenses for the last 7/30/90 days or 12 months, each compared with the previous period; popular products by units sold; stock value |
+| **Inventory**       | Every product in a server-paginated, sortable data grid with SKU, category, supplier and stock status; filter by low stock or show archived products                      |
+| **Products**        | Product cards with image, SKU, category and stock badge; search by name or SKU, filter by category or low stock; create products                                          |
+| **Product detail**  | Edit, archive and restore; record sales, purchases and stock adjustments; full stock history (audit trail)                                                                |
+| **Purchase orders** | Order from a supplier: draft, ordered, received or cancelled; receiving adds what arrived to the stock                                                                    |
+| **Suppliers**       | Contact details, products with stock and what's on order, and past orders                                                                                                 |
+| **Users**           | Admins only: add people, set their role and password, and deactivate accounts                                                                                             |
+| **Expenses**        | Expenses by category, with category and date filters and a pie chart                                                                                                      |
+| **Settings**        | Your account and password; theme, sidebar and products view, saved in the browser                                                                                         |
 
 The API validates every request. When input is invalid it returns a `400` that lists the error for each field, and the create-product form shows those same messages under each input.
 
@@ -26,11 +28,11 @@ The API validates every request. When input is invalid it returns a `400` that l
 
 Everything except the sign-in page needs an account. Each role can also do what the ones before it can:
 
-| Role        | Can                                                                         |
-| ----------- | --------------------------------------------------------------------------- |
-| **Staff**   | View everything except users; record sales, purchases and stock adjustments |
-| **Manager** | Add, edit, archive and restore products                                     |
-| **Admin**   | Add and edit users, set roles and passwords, deactivate accounts            |
+| Role        | Can                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------- |
+| **Staff**   | View everything except users; record sales, purchases and stock adjustments; receive purchase orders      |
+| **Manager** | Add, edit, archive and restore products; add and edit suppliers; create, place and cancel purchase orders |
+| **Admin**   | Add and edit users, set roles and passwords, deactivate accounts                                          |
 
 The API checks the role on every request; the client only hides what a role can't use. The stock history shows who made each change.
 
@@ -120,8 +122,8 @@ Then open http://localhost:3000 and sign in with `ADMIN_EMAIL` and `ADMIN_PASSWO
 
 ## Tests
 
-- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover signing in, what each role may do, sales, purchases, adjustments, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
-- **Browser tests** (Playwright, in `e2e`): one creates a product, sells and restocks it, and checks the dashboard; the other adds a staff member and checks what they can see.
+- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover signing in, what each role may do, sales, purchases, adjustments, purchase orders, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
+- **Browser tests** (Playwright, in `e2e`): one creates a product, sells and restocks it, and checks the dashboard; another orders from a new supplier and receives it; the last adds a staff member and checks what they can see.
 
 ```bash
 npm test
@@ -176,30 +178,41 @@ After that, Render and Vercel deploy every change to `main`; Render waits for CI
 
 Base URL: `http://localhost:8000`
 
-| Method   | Path                             | Description                                                                                           |
-| -------- | -------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `GET`    | `/health`                        | Liveness check; also confirms the database is reachable                                               |
-| `GET`    | `/dashboard`                     | Computed KPIs, charts and popular products (`range`: `7d`, `30d` (default), `90d`, `12m`)             |
-| `GET`    | `/products`                      | List products: paginated, sortable, searchable by name or SKU, filterable (see below)                 |
-| `POST`   | `/products`                      | Create a product                                                                                      |
-| `GET`    | `/products/:productId`           | One product, with its supplier                                                                        |
-| `PATCH`  | `/products/:productId`           | Edit name, SKU, price, category, supplier, reorder level, rating or image. Stock can't be edited here |
-| `DELETE` | `/products/:productId`           | Archive (soft delete): hidden from lists, no new stock movements, history kept                        |
-| `POST`   | `/products/:productId/restore`   | Restore an archived product                                                                           |
-| `GET`    | `/products/categories`           | Categories in use                                                                                     |
-| `GET`    | `/suppliers`                     | Suppliers                                                                                             |
-| `GET`    | `/products/:productId/movements` | Stock history, newest first (`page`, `pageSize`, `type`)                                              |
-| `POST`   | `/sales`                         | Record a sale: stock goes down                                                                        |
-| `POST`   | `/purchases`                     | Record a purchase: stock goes up                                                                      |
-| `POST`   | `/stock-adjustments`             | Manual correction with a reason (count correction, return, damaged, lost, other)                      |
-| `GET`    | `/users`                         | List users (admin)                                                                                    |
-| `POST`   | `/users`                         | Add a user (admin)                                                                                    |
-| `PATCH`  | `/users/:userId`                 | Edit a user: `name`, `email`, `role`, `isActive`, `password` (admin)                                  |
-| `POST`   | `/auth/login`                    | Sign in with `email` and `password`; sets the session cookie                                          |
-| `POST`   | `/auth/logout`                   | Sign out                                                                                              |
-| `GET`    | `/auth/me`                       | The signed-in user                                                                                    |
-| `POST`   | `/auth/password`                 | Change your own password (`currentPassword`, `newPassword`)                                           |
-| `GET`    | `/expenses`                      | All expenses, newest first                                                                            |
+| Method   | Path                                | Description                                                                                           |
+| -------- | ----------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| `GET`    | `/health`                           | Liveness check; also confirms the database is reachable                                               |
+| `GET`    | `/dashboard`                        | Computed KPIs, charts and popular products (`range`: `7d`, `30d` (default), `90d`, `12m`)             |
+| `GET`    | `/products`                         | List products: paginated, sortable, searchable by name or SKU, filterable (see below)                 |
+| `POST`   | `/products`                         | Create a product                                                                                      |
+| `GET`    | `/products/:productId`              | One product, with its supplier                                                                        |
+| `PATCH`  | `/products/:productId`              | Edit name, SKU, price, category, supplier, reorder level, rating or image. Stock can't be edited here |
+| `DELETE` | `/products/:productId`              | Archive (soft delete): hidden from lists, no new stock movements, history kept                        |
+| `POST`   | `/products/:productId/restore`      | Restore an archived product                                                                           |
+| `GET`    | `/products/categories`              | Categories in use                                                                                     |
+| `GET`    | `/suppliers`                        | Suppliers, with how many products they have and how many are low                                      |
+| `POST`   | `/suppliers`                        | Add a supplier (manager)                                                                              |
+| `GET`    | `/suppliers/:supplierId`            | One supplier, with its products, what's on order and the last cost                                    |
+| `PUT`    | `/suppliers/:supplierId`            | Replace a supplier's `name`, `email` and `phone` (manager)                                            |
+| `GET`    | `/purchase-orders`                  | Orders, newest first (`page`, `pageSize`, `status`, `supplierId`)                                     |
+| `POST`   | `/purchase-orders`                  | Create a draft (manager)                                                                              |
+| `GET`    | `/purchase-orders/on-order`         | Units on their way, by product id                                                                     |
+| `GET`    | `/purchase-orders/:orderId`         | One order, with its products                                                                          |
+| `PUT`    | `/purchase-orders/:orderId`         | Replace a draft (manager)                                                                             |
+| `POST`   | `/purchase-orders/:orderId/place`   | Mark a draft as ordered (manager)                                                                     |
+| `POST`   | `/purchase-orders/:orderId/cancel`  | Cancel a draft or placed order (manager)                                                              |
+| `POST`   | `/purchase-orders/:orderId/receive` | Record what arrived                                                                                   |
+| `GET`    | `/products/:productId/movements`    | Stock history, newest first (`page`, `pageSize`, `type`)                                              |
+| `POST`   | `/sales`                            | Record a sale: stock goes down                                                                        |
+| `POST`   | `/purchases`                        | Record a purchase: stock goes up                                                                      |
+| `POST`   | `/stock-adjustments`                | Manual correction with a reason (count correction, return, damaged, lost, other)                      |
+| `GET`    | `/users`                            | List users (admin)                                                                                    |
+| `POST`   | `/users`                            | Add a user (admin)                                                                                    |
+| `PATCH`  | `/users/:userId`                    | Edit a user: `name`, `email`, `role`, `isActive`, `password` (admin)                                  |
+| `POST`   | `/auth/login`                       | Sign in with `email` and `password`; sets the session cookie                                          |
+| `POST`   | `/auth/logout`                      | Sign out                                                                                              |
+| `GET`    | `/auth/me`                          | The signed-in user                                                                                    |
+| `POST`   | `/auth/password`                    | Change your own password (`currentPassword`, `newPassword`)                                           |
+| `GET`    | `/expenses`                         | All expenses, newest first                                                                            |
 
 ### List products
 
@@ -262,7 +275,7 @@ A product is low on stock when `stockQuantity <= reorderLevel`. The bell in the 
 
 ### Stock movements
 
-Every change to stock goes through `/sales`, `/purchases` or `/stock-adjustments` and is recorded in the `StockMovements` table (type, signed quantity, stock level afterwards, reason, note).
+Every change to stock goes through `/sales`, `/purchases`, `/stock-adjustments` or receiving a purchase order, and is recorded in the `StockMovements` table (type, signed quantity, stock level afterwards, reason, note).
 
 ```http
 POST /sales
@@ -275,6 +288,21 @@ Content-Type: application/json
 - Adjustments take `quantityChange` (positive or negative) and a `reason`; `OTHER` requires a `note`.
 - Each request runs in one database transaction: the stock update, the sale or purchase record and the movement record are written together or not at all.
 - Stock can't go below zero. Decreases use a conditional update (`WHERE stockQuantity >= quantity`), so concurrent sales are serialised by Postgres row locks, and a `CHECK` constraint backs this up. Requests that would oversell get `409` with the available quantity.
+
+### Purchase orders
+
+An order goes from `DRAFT` to `ORDERED` to `RECEIVED`; a draft or placed order can also be `CANCELLED`. Only drafts can be edited, and an order only takes active products of its supplier. The app doesn't send orders to suppliers.
+
+```http
+POST /purchase-orders/:orderId/receive
+Content-Type: application/json
+
+{ "items": [{ "productId": "…", "quantity": 15 }] }
+```
+
+- List every product in the order, with `0` for those that didn't arrive. The order is then closed; what's missing goes in a new order.
+- The new status, stock, purchases and history are written in one transaction. The status only changes if the order is still `ORDERED`, so an order can't be received twice.
+- Quantities start at a suggestion that brings the stock, including what's already on order, to twice the reorder level.
 
 ### Dashboard
 
@@ -311,7 +339,8 @@ Every error response is JSON with a `message`, plus `details` when there is more
 
 ## Known limitations
 
-- Suppliers can be picked on a product but not yet managed in the app (that comes with purchase orders).
+- Suppliers can't be deleted.
+- An order is received once; later deliveries need a new order.
 - There is no "forgot password" email; an admin sets a new password instead.
 - Failed sign-ins are counted in memory, so a restart clears the count, and someone who knows an email can keep that account locked.
 

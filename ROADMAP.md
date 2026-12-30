@@ -39,7 +39,7 @@ Goal: the app _does_ something. This is the biggest differentiator from the tuto
 - [x] **Stock movements:** create sales and purchases (and adjustments/returns) in a Prisma **transaction** that updates `stockQuantity`, with an audit trail of who changed what. _(The history shows who made each change.)_
 - [x] **Computed analytics:** remove the seeded summary tables and compute KPIs with SQL aggregations over real transactions (daily/weekly/monthly, change % vs the previous period). Rank "popular products" by units sold.
 - [x] **Low-stock alerts:** connect the notification bell to products below their reorder level.
-- [ ] **Suppliers and purchase orders:** draft → ordered → received; receiving stock creates purchase records.
+- [x] **Suppliers and purchase orders:** draft → ordered → received; receiving stock creates purchase records.
 - [ ] CSV import/export for products and transactions.
 - [ ] Wire up the header search (global search across products, suppliers and orders).
 

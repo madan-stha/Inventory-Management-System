@@ -1,9 +1,11 @@
 import {
+  ClipboardList,
   LayoutDashboard,
   Receipt,
   SlidersHorizontal,
   Sprout,
   Table2,
+  Truck,
   Users,
   type LucideIcon,
 } from "lucide-react";
@@ -24,6 +26,12 @@ const dashboard = {
 };
 const products = { href: "/products", label: "Products", icon: Sprout };
 const inventory = { href: "/inventory", label: "Inventory", icon: Table2 };
+const purchaseOrders = {
+  href: "/purchase-orders",
+  label: "Purchase orders",
+  icon: ClipboardList,
+};
+const suppliers = { href: "/suppliers", label: "Suppliers", icon: Truck };
 const expenses = { href: "/expenses", label: "Expenses", icon: Receipt };
 const users: NavItem = {
   href: "/users",
@@ -40,13 +48,20 @@ const settings = {
 export const navGroups: { label: string; items: NavItem[] }[] = [
   { label: "Overview", items: [dashboard] },
   { label: "Stock", items: [products, inventory] },
+  { label: "Purchasing", items: [purchaseOrders, suppliers] },
   { label: "Money", items: [expenses] },
   { label: "Admin", items: [users, settings] },
 ];
 
 /** Phones: the first three get a tab, the rest sit behind "More". */
 export const primaryTabs: NavItem[] = [dashboard, products, inventory];
-export const moreTabs: NavItem[] = [expenses, users, settings];
+export const moreTabs: NavItem[] = [
+  purchaseOrders,
+  suppliers,
+  expenses,
+  users,
+  settings,
+];
 
 export const visibleTo = (role: Role) => (item: NavItem) =>
   !item.minimumRole || hasRole(role, item.minimumRole);

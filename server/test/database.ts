@@ -47,6 +47,7 @@ export async function clearDatabase(prisma: PrismaClient) {
     prisma.stockMovements.deleteMany(),
     prisma.sales.deleteMany(),
     prisma.purchases.deleteMany(),
+    prisma.purchaseOrders.deleteMany(), // and their items
     prisma.expenses.deleteMany(),
     prisma.products.deleteMany(),
     prisma.suppliers.deleteMany(),

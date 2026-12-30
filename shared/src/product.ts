@@ -132,13 +132,6 @@ export interface Product {
   updatedAt: string;
 }
 
-export interface Supplier {
-  supplierId: string;
-  name: string;
-  email: string | null;
-  phone: string | null;
-}
-
 export const productSortFields = [
   "name",
   "sku",

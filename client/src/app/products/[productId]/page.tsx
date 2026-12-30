@@ -198,9 +198,12 @@ const ProductDetail = () => {
             {product.supplier && (
               <span>
                 Supplier:{" "}
-                <span className="font-semibold text-ink">
+                <Link
+                  href={`/suppliers/${encodeURIComponent(product.supplier.supplierId)}`}
+                  className="font-semibold text-ink hover:text-brand hover:underline"
+                >
                   {product.supplier.name}
-                </span>
+                </Link>
               </span>
             )}
             {product.rating != null && (

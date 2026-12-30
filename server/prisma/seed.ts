@@ -35,6 +35,7 @@ async function main() {
       await tx.stockMovements.deleteMany();
       await tx.sales.deleteMany();
       await tx.purchases.deleteMany();
+      await tx.purchaseOrders.deleteMany(); // and their items
       await tx.expenses.deleteMany();
       await tx.products.deleteMany();
       await tx.suppliers.deleteMany();

@@ -4,14 +4,37 @@ import Link from "next/link";
 import { useParams, usePathname } from "next/navigation";
 import { skipToken } from "@reduxjs/toolkit/query";
 import { ChevronRight } from "lucide-react";
+import { formatOrderNumber } from "@inventory/shared";
 import { isActivePath, navGroups } from "@/app/(components)/navigation";
-import { useGetProductQuery } from "@/state/api";
+import {
+  useGetProductQuery,
+  useGetPurchaseOrderQuery,
+  useGetSupplierQuery,
+} from "@/state/api";
 
 const Breadcrumbs = () => {
   const pathname = usePathname();
-  const { productId } = useParams<{ productId?: string }>();
-  // The product page makes the same request, so this comes from the cache.
+  const { productId, supplierId, orderId } = useParams<{
+    productId?: string;
+    supplierId?: string;
+    orderId?: string;
+  }>();
+  // The page itself makes the same request, so this comes from the cache.
   const { data: product } = useGetProductQuery(productId ?? skipToken);
+  const { data: supplier } = useGetSupplierQuery(supplierId ?? skipToken);
+  const { data: order } = useGetPurchaseOrderQuery(orderId ?? skipToken);
+  // The name of the page below the section, if it is one.
+  const detail = productId
+    ? (product?.name ?? "Product")
+    : supplierId
+      ? (supplier?.name ?? "Supplier")
+      : orderId
+        ? order
+          ? formatOrderNumber(order.number)
+          : "Order"
+        : pathname === "/purchase-orders/new"
+          ? "New order"
+          : null;
   const section = navGroups
     .flatMap((group) => group.items)
     .find((item) => isActivePath(pathname, item.href));
@@ -20,7 +43,7 @@ const Breadcrumbs = () => {
   return (
     <nav aria-label="Breadcrumb" className="hidden min-w-0 md:block">
       <ol className="flex items-center gap-1.5">
-        {productId ? (
+        {detail ? (
           <>
             <li>
               <Link href={section.href} className="text-muted hover:text-ink">
@@ -35,9 +58,7 @@ const Breadcrumbs = () => {
                 className="h-3.5 w-3.5 shrink-0 text-faint"
                 aria-hidden
               />
-              <span className="truncate font-semibold">
-                {product?.name ?? "Product"}
-              </span>
+              <span className="truncate font-semibold">{detail}</span>
             </li>
           </>
         ) : (

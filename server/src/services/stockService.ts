@@ -15,7 +15,11 @@ type Tx = Prisma.TransactionClient;
 // Largest value a DECIMAL(12,2) column can hold.
 const MAX_TOTAL = new Prisma.Decimal("9999999999.99");
 
-function lineTotal(unit: Prisma.Decimal, quantity: number, label: string) {
+export function lineTotal(
+  unit: Prisma.Decimal,
+  quantity: number,
+  label: string
+) {
   const total = unit.mul(quantity);
   if (total.gt(MAX_TOTAL)) {
     throw new HttpError(400, `${label} is too large`, {
@@ -70,7 +74,13 @@ async function applyStockChange(tx: Tx, productId: string, change: number) {
 
 const movementInclude = {
   sale: { select: { unitPrice: true, totalAmount: true } },
-  purchase: { select: { unitCost: true, totalCost: true } },
+  purchase: {
+    select: {
+      unitCost: true,
+      totalCost: true,
+      order: { select: { orderId: true, number: true } },
+    },
+  },
   user: { select: { userId: true, name: true } },
 } satisfies Prisma.StockMovementsInclude;
 
@@ -88,6 +98,7 @@ export const toMovementDto = (row: MovementRow): StockMovement => ({
   reason: row.reason as StockMovement["reason"],
   note: row.note,
   performedBy: row.user,
+  purchaseOrder: row.purchase?.order ?? null,
   createdAt: row.createdAt.toISOString(),
   unitAmount: row.sale
     ? row.sale.unitPrice.toNumber()
@@ -135,38 +146,45 @@ export async function recordSale(input: RecordSaleInput, performedBy: string) {
   });
 }
 
-export async function recordPurchase(
+/** Add stock and record its purchase, inside the caller's transaction. */
+export async function addPurchase(
+  tx: Tx,
+  input: RecordPurchaseInput,
+  performedBy: string,
+  orderId?: string
+) {
+  const product = await applyStockChange(tx, input.productId, input.quantity);
+  const unitCost = new Prisma.Decimal(input.unitCost);
+  const purchase = await tx.purchases.create({
+    data: {
+      purchaseId: randomUUID(),
+      productId: input.productId,
+      timestamp: new Date(),
+      quantity: input.quantity,
+      unitCost,
+      totalCost: lineTotal(unitCost, input.quantity, "Purchase total"),
+      orderId,
+    },
+  });
+  const movement = await tx.stockMovements.create({
+    data: {
+      productId: input.productId,
+      type: "PURCHASE",
+      quantityChange: input.quantity,
+      stockAfter: product.stockQuantity,
+      note: input.note,
+      performedBy,
+      purchaseId: purchase.purchaseId,
+    },
+    include: movementInclude,
+  });
+  return { product, movement: toMovementDto(movement) };
+}
+
+export const recordPurchase = (
   input: RecordPurchaseInput,
   performedBy: string
-) {
-  return prisma.$transaction(async (tx) => {
-    const product = await applyStockChange(tx, input.productId, input.quantity);
-    const unitCost = new Prisma.Decimal(input.unitCost);
-    const purchase = await tx.purchases.create({
-      data: {
-        purchaseId: randomUUID(),
-        productId: input.productId,
-        timestamp: new Date(),
-        quantity: input.quantity,
-        unitCost,
-        totalCost: lineTotal(unitCost, input.quantity, "Purchase total"),
-      },
-    });
-    const movement = await tx.stockMovements.create({
-      data: {
-        productId: input.productId,
-        type: "PURCHASE",
-        quantityChange: input.quantity,
-        stockAfter: product.stockQuantity,
-        note: input.note,
-        performedBy,
-        purchaseId: purchase.purchaseId,
-      },
-      include: movementInclude,
-    });
-    return { product, movement: toMovementDto(movement) };
-  });
-}
+) => prisma.$transaction((tx) => addPurchase(tx, input, performedBy));
 
 export async function adjustStock(
   input: StockAdjustmentInput,
