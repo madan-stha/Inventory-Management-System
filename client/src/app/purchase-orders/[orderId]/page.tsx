@@ -35,7 +35,7 @@ const PurchaseOrderPage = () => {
   const [dialog, setDialog] = useState<"receive" | "cancel" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const {
-    data: order,
+    currentData: order,
     isError,
     error,
     refetch,
@@ -52,7 +52,8 @@ const PurchaseOrderPage = () => {
       />
     );
   }
-  if (isError) {
+  // A failed refresh keeps what's on screen, and any open form.
+  if (isError && !order) {
     return <ErrorState title="Couldn't load the order." onRetry={refetch} />;
   }
   if (!order) {

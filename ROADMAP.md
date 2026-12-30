@@ -59,7 +59,7 @@ Goal: show you can ship and maintain software, not just build screens.
 
 These are what reviewers will remember.
 
-- [ ] **Real-time stock updates** via WebSockets or Server-Sent Events, so two browser windows update live. This fits your `Real-Time-Inventory` repo, and the two could be merged into one stronger project.
+- [x] **Real-time stock updates** via Server-Sent Events, so two browser windows update live.
 - [ ] **Demand forecasting / reorder suggestions** from sales history (moving average or simple exponential smoothing), shown on a "Restock" page.
 - [ ] **Barcode/QR scanning** with the phone camera to look up items or record sales.
 - [ ] Multi-warehouse stock with transfers between locations.

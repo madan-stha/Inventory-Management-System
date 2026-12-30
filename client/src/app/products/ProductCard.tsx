@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { Product } from "@inventory/shared";
+import LiveNumber from "@/app/(components)/LiveNumber";
 import ProductImage from "@/app/(components)/ProductImage";
 import StockBadge from "@/app/(components)/StockBadge";
 import StockMeter from "@/app/(components)/StockMeter";
@@ -55,7 +56,7 @@ export const ProductCard = ({ product }: { product: Product }) => (
         <p className="mt-1.5 flex justify-between text-xs text-muted">
           <span>
             <b className="font-semibold text-ink">
-              {product.stockQuantity.toLocaleString()}
+              <LiveNumber value={product.stockQuantity} />
             </b>{" "}
             in stock
           </span>
@@ -90,7 +91,7 @@ export const ProductRow = ({ product }: { product: Product }) => (
     <div className="w-20 md:ml-4 md:w-32">
       <StockMeter {...product} />
       <p className="mt-1 text-xs text-muted">
-        {product.stockQuantity.toLocaleString()} in stock
+        <LiveNumber value={product.stockQuantity} /> in stock
       </p>
     </div>
     <span className="hidden w-28 justify-end sm:flex">

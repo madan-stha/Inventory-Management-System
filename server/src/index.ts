@@ -1,6 +1,7 @@
 import type { Server } from "http";
 import dotenv from "dotenv";
 import { app } from "./app";
+import { closeStreams } from "./lib/liveUpdates";
 import { prisma } from "./lib/prisma";
 import { refreshDemoData } from "./services/demoService";
 import { ensureAdmin } from "./services/userService";
@@ -27,7 +28,11 @@ void start();
 
 const shutdown = async (signal: string) => {
   console.info(`${signal} received, shutting down`);
-  if (server) await new Promise((resolve) => server!.close(resolve));
+  if (server) {
+    const closed = new Promise((resolve) => server!.close(resolve));
+    closeStreams();
+    await closed;
+  }
   await prisma.$disconnect();
   process.exit(0);
 };

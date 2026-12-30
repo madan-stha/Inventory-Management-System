@@ -1,4 +1,5 @@
 import { createApi, fetchBaseQuery } from "@reduxjs/toolkit/query/react";
+import { TAB_HEADER } from "@inventory/shared";
 import type {
   ChangePasswordInput,
   CreateProductRequest,
@@ -70,9 +71,15 @@ const productChangeTags = (productId: string) => [
 const orderUrl = (orderId: string) =>
   `/purchase-orders/${encodeURIComponent(orderId)}`;
 
+/** So this tab isn't told about its own changes (useLiveUpdates). */
+export const tabId = Math.random().toString(36).slice(2);
+
 // Requests go to this site, which forwards them to the API (next.config.mjs),
 // so the session cookie belongs to this site.
-const rawBaseQuery = fetchBaseQuery({ baseUrl: "/api" });
+const rawBaseQuery = fetchBaseQuery({
+  baseUrl: "/api",
+  prepareHeaders: (headers) => headers.set(TAB_HEADER, tabId),
+});
 
 /** When the session has ended, go to the sign-in page. */
 const baseQuery: typeof rawBaseQuery = async (args, queryApi, extra) => {

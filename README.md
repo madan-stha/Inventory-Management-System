@@ -13,6 +13,7 @@ Click **Try the demo**; no account needed. The free server sleeps when nobody vi
 ## What it does
 
 - **Stock you can trust.** Sales, purchases, deliveries and corrections are the only ways to change stock, and each one is in the product's history with who made it.
+- **Live updates.** When someone records a sale, the stock changes in every other open browser within a second or two.
 - **Purchase orders.** Draft an order from suggested quantities, place it, and record what really arrived.
 - **Dashboard.** Revenue, sales, costs and best sellers for 7 days to 12 months, compared with the period before.
 - **CSV import and export.** Every row is checked before anything is saved, and problems are listed by spreadsheet row.
@@ -59,6 +60,8 @@ flowchart LR
 
 **The session cookie must work across two hosts.** The client and API live on different domains, and browsers restrict third-party cookies. So the browser only talks to the client, which forwards `/api` to the API. The cookie can't be read by scripts, and the database only stores a hash of it. → [`next.config.mjs`](client/next.config.mjs), [`authService.ts`](server/src/services/authService.ts)
 
+**A sale in one browser shows up in the others.** The API sends open pages a small "something changed" event, and each page asks again for what it shows, so there's only one place that decides who may see what. A page that was reconnecting catches up on what it missed, and where events can't get through, pages check every 15 seconds. → [`liveUpdates.ts`](server/src/lib/liveUpdates.ts), [`useLiveUpdates.ts`](client/src/lib/useLiveUpdates.ts)
+
 **A public demo that anyone can change.** Fresh sample data is loaded once a day. The free server sleeps too much for a nightly timer, so the first visitor of the day triggers it, and a unique row per day keeps two visitors from doing so at once. → [`demoService.ts`](server/src/services/demoService.ts)
 
 ## Data model
@@ -84,7 +87,7 @@ Every sale and purchase has a matching stock movement, so a product's history al
 ## Tests
 
 - **API tests** run against a real Postgres database, including sales, sign-ins and resets that arrive at the same moment.
-- **Browser tests** click through the main tasks: selling and restocking, ordering and receiving, importing a file, adding a staff member and opening the demo.
+- **Browser tests** click through the main tasks: selling and restocking, ordering and receiving, importing a file, adding a staff member, opening the demo and watching a sale arrive in a second browser.
 - **Every pull request** runs both, plus linting, type checks and a build of the server's Docker image. The API is only deployed after they pass.
 
 ## Run it yourself
@@ -104,9 +107,10 @@ Then open http://localhost:3000 and sign in as `admin@example.com` with the pass
 
 - Suppliers can't be deleted, and an order is received once: later deliveries need a new order.
 - There is no "forgot password" email; an admin sets a new password instead.
-- Failed sign-ins are counted in memory, so a restart clears the count, and someone who knows an email can keep that account locked.
+- Live updates and the count of failed sign-ins are kept in memory, so the API has to run as a single server.
+- A restart clears the count of failed sign-ins, and someone who knows an email can keep that account locked.
 
-Next: search across products, suppliers and orders, live stock updates between browsers, and reorder suggestions based on past sales.
+Next: search across products, suppliers and orders, and reorder suggestions based on past sales.
 
 ## License
 

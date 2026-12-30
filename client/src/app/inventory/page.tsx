@@ -18,6 +18,7 @@ import { Product, useGetProductsQuery } from "@/state/api";
 import Header from "@/app/(components)/Header";
 import { ExportButton } from "@/app/(components)/ExportDialog";
 import ErrorState from "@/app/(components)/ErrorState";
+import LiveNumber from "@/app/(components)/LiveNumber";
 import ProductImage from "@/app/(components)/ProductImage";
 import StockBadge, { isLowStock } from "@/app/(components)/StockBadge";
 import StockMeter from "@/app/(components)/StockMeter";
@@ -96,7 +97,7 @@ const columns: GridColDef<Product>[] = [
     renderCell: ({ row }) => (
       <span className="flex h-full items-center gap-2.5">
         <span className="w-8 font-semibold tabular-nums">
-          {row.stockQuantity}
+          <LiveNumber value={row.stockQuantity} />
         </span>
         <StockMeter {...row} className="w-14" />
       </span>
@@ -159,15 +160,16 @@ const Inventory = () => {
   const status: ProductStatus = view === "archived" ? "archived" : "active";
   const sort = sortModel[0];
   // Paging, sorting and counting all happen on the server.
-  const { data, isError, isFetching, refetch } = useGetProductsQuery({
-    page: paginationModel.page + 1, // DataGrid pages are 0-based, the API's are 1-based
-    pageSize: paginationModel.pageSize,
-    sortBy: sort && isSortField(sort.field) ? sort.field : undefined,
-    sortOrder: sort?.sort ?? undefined,
-    status,
-    lowStock: view === "low" ? "true" : undefined,
-    search: search || undefined,
-  });
+  const { data, currentData, isError, isFetching, refetch } =
+    useGetProductsQuery({
+      page: paginationModel.page + 1, // DataGrid pages are 0-based, the API's are 1-based
+      pageSize: paginationModel.pageSize,
+      sortBy: sort && isSortField(sort.field) ? sort.field : undefined,
+      sortOrder: sort?.sort ?? undefined,
+      status,
+      lowStock: view === "low" ? "true" : undefined,
+      search: search || undefined,
+    });
 
   // The same cached query as the bell and the sidebar badge.
   const { count: lowStockCount, isLoading: lowStockLoading } =
@@ -249,7 +251,7 @@ const Inventory = () => {
             columns={columns}
             getRowId={(row) => row.productId}
             rowCount={data?.total ?? 0}
-            loading={isFetching}
+            loading={isFetching && !currentData}
             paginationMode="server"
             sortingMode="server"
             paginationModel={paginationModel}

@@ -110,8 +110,8 @@ This repository uses npm workspaces:
 
 ## Tests
 
-- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover signing in, what each role may do, sales, purchases, adjustments, purchase orders, CSV files, the demo, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
-- **Browser tests** (Playwright, in `e2e`): one creates a product, sells and restocks it, and checks the dashboard; another orders from a new supplier and receives it; another imports and exports products; another visits the demo; the last adds a staff member and checks what they can see.
+- **API tests** (Vitest and Supertest, in `server/test`) call the real API on a real Postgres database. They cover signing in, what each role may do, sales, purchases, adjustments, purchase orders, CSV files, the demo, live updates, archiving, product lists and the dashboard figures, including sales that arrive at the same moment.
+- **Browser tests** (Playwright, in `e2e`): one creates a product, sells and restocks it, and checks the dashboard; another orders from a new supplier and receives it; another imports and exports products; another visits the demo; two check that a sale shows up in a second browser, with and without a live connection; the last adds a staff member and checks what they can see.
 
 ```bash
 npm test

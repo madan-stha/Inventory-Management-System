@@ -45,6 +45,7 @@ Base URL: `http://localhost:8000`
 | `GET`    | `/auth/me`                          | The signed-in user                                                                                    |
 | `POST`   | `/auth/password`                    | Change your own password (`currentPassword`, `newPassword`)                                           |
 | `GET`    | `/expenses`                         | All expenses, newest first                                                                            |
+| `GET`    | `/live`                             | Events that say when something changed (see below)                                                    |
 
 ## List products
 
@@ -159,6 +160,15 @@ Content-Type: application/json
 - **Period:** from the start of the first day (or month, for `12m`) up to now. Every figure is compared with the equally long period just before it, so a half-finished day is never measured against a whole one. `changePercent` is `null` when the previous period was zero.
 - **Charts:** one point per day (`7d`, `30d`), week (`90d`) or month (`12m`), with empty buckets filled in as zero (`generate_series`).
 - **Popular products:** the top 10 by units sold in the period.
+
+## Live updates
+
+`GET /live?tab=…` is a stream of [server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events). It sends `ready` once connected and `change` after every successful change to products, stock, suppliers or orders. Events don't say what changed; the client asks again for what's on screen.
+
+- A request with an `X-Tab` header isn't announced to the stream opened with the same `tab`, because that page already refreshes itself.
+- Streams end after 5 minutes, and browsers then reconnect, which checks the session again. If something changed in between, `change` follows straight away (`Last-Event-ID`).
+- At most 200 streams are open at a time; after that the answer is `503`. The client then refreshes every 15 seconds, as it does wherever events don't get through. Hidden tabs disconnect.
+- Changes are announced in memory, so this works while the API runs as a single instance.
 
 ## Errors
 

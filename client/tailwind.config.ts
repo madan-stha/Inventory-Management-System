@@ -34,6 +34,15 @@ const config: Config = {
         mono: ["var(--font-mono)", "ui-monospace", "monospace"],
       },
       spacing: { 58: "14.5rem" },
+      keyframes: {
+        changed: {
+          from: {
+            backgroundColor: "rgb(var(--brand) / 0.35)",
+            boxShadow: "0 0 0 4px rgb(var(--brand) / 0.35)",
+          },
+        },
+      },
+      animation: { changed: "changed 2s ease-out" },
       borderRadius: { control: "9px", card: "12px", dialog: "14px" },
     },
   },
