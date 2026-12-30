@@ -5,13 +5,25 @@ import ErrorState from "@/app/(components)/ErrorState";
 import ProductImage from "@/app/(components)/ProductImage";
 import Skeleton from "@/app/(components)/Skeleton";
 import StockMeter from "@/app/(components)/StockMeter";
+import { useHasRole } from "@/lib/useCurrentUser";
 import { useLowStockProducts } from "@/lib/useLowStockProducts";
+import { useGetOnOrderQuery, type Product } from "@/state/api";
 
 const VISIBLE = 4;
 
 const NeedsReorderCard = () => {
   const { products, count, isLoading, isError, refetch } =
     useLowStockProducts();
+
+  const canOrder = useHasRole("MANAGER");
+  const { data: onOrder = {} } = useGetOnOrderQuery();
+
+  // Start an order at the supplier or, without one (or without the role),
+  // record a purchase.
+  const restockHref = ({ productId, supplierId }: Product) =>
+    canOrder && supplierId
+      ? `/purchase-orders/new?${new URLSearchParams({ supplierId, productId })}`
+      : `/products/${encodeURIComponent(productId)}?action=purchase`;
 
   return (
     <Card
@@ -68,10 +80,12 @@ const NeedsReorderCard = () => {
                     ? "None left"
                     : `${product.stockQuantity} left`}
                   , reorder at {product.reorderLevel}
+                  {onOrder[product.productId] > 0 &&
+                    `, ${onOrder[product.productId]} on order`}
                 </p>
               </div>
               <Link
-                href={`/products/${encodeURIComponent(product.productId)}?action=purchase`}
+                href={restockHref(product)}
                 aria-label={`Restock ${product.name}`}
                 className={buttonClass()}
               >

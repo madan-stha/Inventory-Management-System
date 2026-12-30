@@ -12,11 +12,19 @@ import type {
   Paginated,
   Product,
   ProductQueryInput,
+  PurchaseOrder,
+  PurchaseOrderQueryInput,
+  PurchaseOrderSummary,
+  ReceivePurchaseOrderInput,
   RecordPurchaseInput,
   RecordSaleInput,
+  SavePurchaseOrderInput,
+  SaveSupplierInput,
   StockAdjustmentInput,
   StockMovement,
   Supplier,
+  SupplierDetail,
+  SupplierSummary,
   UpdateProductInput,
   UpdateUserInput,
   User,
@@ -41,6 +49,7 @@ const stockChangeTags = (
   { type: "Product" as const, id: arg.productId },
   { type: "Movements" as const, id: arg.productId },
   "Products" as const,
+  "Suppliers" as const,
   "DashboardMetrics" as const,
 ];
 
@@ -50,8 +59,13 @@ const productChangeTags = (productId: string) => [
   { type: "Product" as const, id: productId },
   "Products" as const,
   "Categories" as const,
+  "Suppliers" as const,
+  "PurchaseOrders" as const,
   "DashboardMetrics" as const,
 ];
+
+const orderUrl = (orderId: string) =>
+  `/purchase-orders/${encodeURIComponent(orderId)}`;
 
 // Requests go to this site, which forwards them to the API (next.config.mjs),
 // so the session cookie belongs to this site.
@@ -85,6 +99,7 @@ export const api = createApi({
     "Movements",
     "Categories",
     "Suppliers",
+    "PurchaseOrders",
     "Users",
     "Expenses",
   ],
@@ -111,7 +126,12 @@ export const api = createApi({
         method: "POST",
         body: newProduct,
       }),
-      invalidatesTags: ["Products", "Categories", "DashboardMetrics"],
+      invalidatesTags: [
+        "Products",
+        "Categories",
+        "Suppliers",
+        "DashboardMetrics",
+      ],
     }),
     updateProduct: build.mutation<
       Product,
@@ -145,9 +165,94 @@ export const api = createApi({
       query: () => "/products/categories",
       providesTags: ["Categories"],
     }),
-    getSuppliers: build.query<Supplier[], void>({
+    getSuppliers: build.query<SupplierSummary[], void>({
       query: () => "/suppliers",
       providesTags: ["Suppliers"],
+    }),
+    getSupplier: build.query<SupplierDetail, string>({
+      query: (supplierId) => `/suppliers/${encodeURIComponent(supplierId)}`,
+      providesTags: ["Suppliers"],
+    }),
+    createSupplier: build.mutation<Supplier, SaveSupplierInput>({
+      query: (body) => ({ url: "/suppliers", method: "POST", body }),
+      invalidatesTags: ["Suppliers"],
+    }),
+    updateSupplier: build.mutation<
+      Supplier,
+      { supplierId: string; body: SaveSupplierInput }
+    >({
+      query: ({ supplierId, body }) => ({
+        url: `/suppliers/${encodeURIComponent(supplierId)}`,
+        method: "PUT",
+        body,
+      }),
+      // Products and orders show the supplier's name.
+      invalidatesTags: ["Suppliers", "Products", "Product", "PurchaseOrders"],
+    }),
+    getPurchaseOrders: build.query<
+      Paginated<PurchaseOrderSummary>,
+      PurchaseOrderQueryInput
+    >({
+      query: (params) => ({ url: "/purchase-orders", params }),
+      providesTags: ["PurchaseOrders"],
+    }),
+    getPurchaseOrder: build.query<PurchaseOrder, string>({
+      query: orderUrl,
+      providesTags: ["PurchaseOrders"],
+    }),
+    /** Units on their way, by product id. */
+    getOnOrder: build.query<Record<string, number>, void>({
+      query: () => "/purchase-orders/on-order",
+      providesTags: ["PurchaseOrders"],
+    }),
+    createPurchaseOrder: build.mutation<PurchaseOrder, SavePurchaseOrderInput>({
+      query: (body) => ({ url: "/purchase-orders", method: "POST", body }),
+      invalidatesTags: ["PurchaseOrders"],
+    }),
+    updatePurchaseOrder: build.mutation<
+      PurchaseOrder,
+      { orderId: string; body: SavePurchaseOrderInput }
+    >({
+      query: ({ orderId, body }) => ({
+        url: orderUrl(orderId),
+        method: "PUT",
+        body,
+      }),
+      invalidatesTags: ["PurchaseOrders"],
+    }),
+    // Placing and cancelling change what's on order, which suppliers show.
+    // Refreshed after a refusal too: someone else changed the order first.
+    placePurchaseOrder: build.mutation<PurchaseOrder, string>({
+      query: (orderId) => ({
+        url: `${orderUrl(orderId)}/place`,
+        method: "POST",
+      }),
+      invalidatesTags: ["PurchaseOrders", "Suppliers"],
+    }),
+    cancelPurchaseOrder: build.mutation<PurchaseOrder, string>({
+      query: (orderId) => ({
+        url: `${orderUrl(orderId)}/cancel`,
+        method: "POST",
+      }),
+      invalidatesTags: ["PurchaseOrders", "Suppliers"],
+    }),
+    receivePurchaseOrder: build.mutation<
+      PurchaseOrder,
+      { orderId: string; body: ReceivePurchaseOrderInput }
+    >({
+      query: ({ orderId, body }) => ({
+        url: `${orderUrl(orderId)}/receive`,
+        method: "POST",
+        body,
+      }),
+      invalidatesTags: [
+        "PurchaseOrders",
+        "Suppliers",
+        "Products",
+        "Product",
+        "Movements",
+        "DashboardMetrics",
+      ],
     }),
     getProduct: build.query<Product, string>({
       query: (productId) => `/products/${encodeURIComponent(productId)}`,
@@ -233,6 +338,17 @@ export const {
   useRestoreProductMutation,
   useGetCategoriesQuery,
   useGetSuppliersQuery,
+  useGetSupplierQuery,
+  useCreateSupplierMutation,
+  useUpdateSupplierMutation,
+  useGetPurchaseOrdersQuery,
+  useGetPurchaseOrderQuery,
+  useGetOnOrderQuery,
+  useCreatePurchaseOrderMutation,
+  useUpdatePurchaseOrderMutation,
+  usePlacePurchaseOrderMutation,
+  useCancelPurchaseOrderMutation,
+  useReceivePurchaseOrderMutation,
   useGetProductQuery,
   useGetProductMovementsQuery,
   useRecordSaleMutation,

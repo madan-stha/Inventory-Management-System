@@ -1,6 +1,8 @@
 import { useState } from "react";
+import Link from "next/link";
 import { DataGrid, GridColDef, GridPaginationModel } from "@mui/x-data-grid";
 import {
+  formatOrderNumber,
   movementReasonLabels,
   movementTypes,
   type MovementType,
@@ -87,6 +89,17 @@ const columns: GridColDef<StockMovement>[] = [
       ]
         .filter(Boolean)
         .join(": "),
+    renderCell: ({ row, value }) =>
+      row.purchaseOrder ? (
+        <Link
+          href={`/purchase-orders/${encodeURIComponent(row.purchaseOrder.orderId)}`}
+          className="font-semibold text-brand hover:underline"
+        >
+          {formatOrderNumber(row.purchaseOrder.number)}
+        </Link>
+      ) : (
+        value
+      ),
   },
 ];
 

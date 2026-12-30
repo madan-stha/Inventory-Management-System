@@ -9,6 +9,8 @@ const webUrl = `http://localhost:${WEB_PORT}`;
 
 export default defineConfig({
   testDir: "e2e",
+  // The tests share one database, and some check totals.
+  workers: 1,
   forbidOnly: Boolean(process.env.CI),
   reporter: process.env.CI ? [["github"], ["html", { open: "never" }]] : "list",
   use: { baseURL: webUrl, trace: "retain-on-failure" },

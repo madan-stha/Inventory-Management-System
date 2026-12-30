@@ -7,11 +7,22 @@ const figure = (page: Page, label: string) =>
     .locator("dl > div")
     .filter({ has: page.getByText(label, { exact: true }) });
 
+/** The units bought, from "20 purchased" under the units sold. */
+const purchased = async (page: Page) =>
+  Number(
+    (await figure(page, "Units sold").innerText()).match(/(\d+) purchased/)?.[1]
+  );
+
 test("create a product, sell and restock it, and see it on the dashboard", async ({
   page,
 }) => {
-  await page.goto("/products");
+  await page.goto("/dashboard");
   await signIn(page, admin);
+  await expect(figure(page, "Units sold")).toContainText("purchased");
+  // Other tests may have bought something already.
+  const purchasedBefore = await purchased(page);
+
+  await page.goto("/products");
   await page.getByRole("button", { name: "New product" }).first().click();
   const form = page.getByRole("dialog", { name: "New product" });
   await form.getByLabel("Name", { exact: true }).fill("Test Fern");
@@ -52,6 +63,6 @@ test("create a product, sell and restock it, and see it on the dashboard", async
   await page.getByRole("link", { name: "Dashboard", exact: true }).click();
   await expect(figure(page, "Revenue")).toContainText("$100");
   await expect(figure(page, "Units sold")).toContainText("4");
-  await expect(figure(page, "Units sold")).toContainText("20 purchased");
+  await expect.poll(() => purchased(page)).toBe(purchasedBefore + 20);
   await expect(page.getByRole("link", { name: /Test Fern/ })).toBeVisible();
 });

@@ -9,6 +9,7 @@ import { errorHandler, notFound } from "./middleware/errorHandler";
 import authRoutes from "./routes/authRoutes";
 import dashboardRoutes from "./routes/dashboardRoutes";
 import productRoutes from "./routes/productRoutes";
+import purchaseOrderRoutes from "./routes/purchaseOrderRoutes";
 import userRoutes from "./routes/userRoutes";
 import expenseRoutes from "./routes/expenseRoutes";
 import stockRoutes from "./routes/stockRoutes";
@@ -48,6 +49,7 @@ app.use("/products", productRoutes);
 app.use("/users", userRoutes);
 app.use("/expenses", expenseRoutes);
 app.use("/suppliers", supplierRoutes);
+app.use("/purchase-orders", purchaseOrderRoutes);
 app.use("/", stockRoutes); // /sales, /purchases, /stock-adjustments
 
 // ERROR HANDLING (must come after routes)
