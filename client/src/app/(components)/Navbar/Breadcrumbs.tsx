@@ -12,6 +12,11 @@ import {
   useGetSupplierQuery,
 } from "@/state/api";
 
+const staticPages: Record<string, string> = {
+  "/purchase-orders/new": "New order",
+  "/products/import": "Import",
+};
+
 const Breadcrumbs = () => {
   const pathname = usePathname();
   const { productId, supplierId, orderId } = useParams<{
@@ -32,9 +37,7 @@ const Breadcrumbs = () => {
         ? order
           ? formatOrderNumber(order.number)
           : "Order"
-        : pathname === "/purchase-orders/new"
-          ? "New order"
-          : null;
+        : (staticPages[pathname] ?? null);
   const section = navGroups
     .flatMap((group) => group.items)
     .find((item) => isActivePath(pathname, item.href));

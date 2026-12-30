@@ -25,6 +25,11 @@ const toHttp = (err: unknown): { status: number; body: ErrorBody } => {
     return { status: 400, body: { message: "Malformed JSON in request body" } };
   }
 
+  // Also raised by express.json()
+  if ((err as { type?: string } | null)?.type === "entity.too.large") {
+    return { status: 413, body: { message: "The request is too large" } };
+  }
+
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     switch (err.code) {
       case "P2002": {

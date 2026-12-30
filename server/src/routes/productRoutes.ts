@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   createProductSchema,
+  importProductsSchema,
   movementQuerySchema,
   productQuerySchema,
   updateProductSchema,
@@ -11,6 +12,7 @@ import {
   getCategories,
   getProduct,
   getProducts,
+  importProducts,
   restoreProduct,
   updateProduct,
 } from "../controllers/productController";
@@ -27,6 +29,12 @@ router.post(
   canManage,
   validate({ body: createProductSchema }),
   createProduct
+);
+router.post(
+  "/import",
+  canManage,
+  validate({ body: importProductsSchema }),
+  importProducts
 );
 // Before /:productId, so "categories" isn't read as a product id.
 router.get("/categories", getCategories);

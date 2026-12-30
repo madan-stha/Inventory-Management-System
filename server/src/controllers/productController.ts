@@ -1,7 +1,8 @@
-import { randomBytes, randomUUID } from "crypto";
+import { randomUUID } from "crypto";
 import { Prisma } from "@prisma/client";
 import type {
   CreateProductInput,
+  ImportProductsInput,
   Paginated,
   ProductQuery,
   UpdateProductInput,
@@ -9,7 +10,9 @@ import type {
 import { prisma } from "../lib/prisma";
 import { asyncHandler } from "../lib/asyncHandler";
 import { HttpError } from "../lib/httpError";
+import { generateSku } from "../lib/sku";
 import { currentUser } from "../middleware/auth";
+import * as importService from "../services/importService";
 
 // Request data below has already been checked by the validate() middleware.
 
@@ -20,9 +23,6 @@ const productInclude = {
 
 const productIdParam = (params: Record<string, string>) =>
   String(params.productId);
-
-/** e.g. SKU-7F3A9C2E. Collisions are caught by the unique index (409). */
-const generateSku = () => `SKU-${randomBytes(4).toString("hex").toUpperCase()}`;
 
 const findProductOr404 = async (productId: string) => {
   const product = await prisma.products.findUnique({
@@ -155,6 +155,14 @@ export const createProduct = asyncHandler(async (req, res) => {
     return created;
   });
   res.status(201).json(product);
+});
+
+export const importProducts = asyncHandler(async (req, res) => {
+  const result = await importService.importProducts(
+    req.body as ImportProductsInput,
+    currentUser(res).userId
+  );
+  res.status(result.created > 0 ? 201 : 200).json(result);
 });
 
 export const updateProduct = asyncHandler(async (req, res) => {

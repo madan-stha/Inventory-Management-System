@@ -40,7 +40,7 @@ Goal: the app _does_ something. This is the biggest differentiator from the tuto
 - [x] **Computed analytics:** remove the seeded summary tables and compute KPIs with SQL aggregations over real transactions (daily/weekly/monthly, change % vs the previous period). Rank "popular products" by units sold.
 - [x] **Low-stock alerts:** connect the notification bell to products below their reorder level.
 - [x] **Suppliers and purchase orders:** draft → ordered → received; receiving stock creates purchase records.
-- [ ] CSV import/export for products and transactions.
+- [x] CSV import for products; CSV export for products, sales and purchases.
 - [ ] Wire up the header search (global search across products, suppliers and orders).
 
 ## Phase 3 — Production-grade signals (≈1–2 weeks)

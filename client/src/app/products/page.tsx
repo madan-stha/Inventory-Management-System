@@ -1,12 +1,14 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { ProductStatus } from "@inventory/shared";
-import { LayoutGrid, List, Plus, Search, Sprout } from "lucide-react";
+import { FileUp, LayoutGrid, List, Plus, Search, Sprout } from "lucide-react";
 import { useAppDispatch, useAppSelector } from "@/app/redux";
-import Button from "@/app/(components)/Button";
+import Button, { buttonClass } from "@/app/(components)/Button";
 import ErrorState from "@/app/(components)/ErrorState";
+import { ExportButton } from "@/app/(components)/ExportDialog";
 import { inputClass } from "@/app/(components)/Field";
 import Header from "@/app/(components)/Header";
 import Pagination from "@/app/(components)/Pagination";
@@ -83,7 +85,7 @@ const Products = ({ initialSearch }: { initialSearch: string }) => {
 
   return (
     <div className="flex flex-col gap-5">
-      <div className="flex items-end justify-between gap-3">
+      <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <Header name="Products" />
           <p className="mt-1 min-h-5 text-muted">
@@ -93,12 +95,21 @@ const Products = ({ initialSearch }: { initialSearch: string }) => {
               }${isFiltered ? " match" : ""}`}
           </p>
         </div>
-        {canManage && (
-          <Button variant="primary" onClick={() => setIsCreating(true)}>
-            <Plus className="h-4 w-4" aria-hidden />
-            New product
-          </Button>
-        )}
+        <div className="flex flex-wrap gap-2">
+          <ExportButton />
+          {canManage && (
+            <>
+              <Link href="/products/import" className={buttonClass()}>
+                <FileUp className="h-4 w-4" aria-hidden />
+                Import
+              </Link>
+              <Button variant="primary" onClick={() => setIsCreating(true)}>
+                <Plus className="h-4 w-4" aria-hidden />
+                New product
+              </Button>
+            </>
+          )}
+        </div>
       </div>
 
       {/* FILTERS */}
